@@ -1,0 +1,119 @@
+name: Shotexa isolated release verification
+on:
+  push:
+    branches: [codex/shotexa-release-ci]
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        options: [focused, release]
+        default: focused
+permissions:
+  contents: read
+env:
+  CI: 'true'
+  NEXT_TELEMETRY_DISABLED: '1'
+  E2E_BASE_URL: http://localhost:3101
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        env:
+          PHASE: ${{ inputs.phase || 'focused' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          groups = ['essential', 'remaining-1', 'remaining-2', 'remaining-3', 'remaining-4', 'spikes'] if os.environ['PHASE'] == 'release' else ['landing']
+          matrix = {'include': [{'group': g, 'browser': b, 'build': 'spikes' if g == 'spikes' else 'production'} for g in groups for b in ['chromium', 'webkit']]}
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f: f.write('matrix=' + json.dumps(matrix) + '\n')
+          PY
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [production, spikes]
+    env:
+      SHOTEXA_ENABLE_SPIKES: ${{ matrix.build == 'spikes' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Verify committed source and runner capacity
+        run: |
+          python3 .github/scripts/verify-source.py
+          free -h
+          df -h .
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          available = next(int(x.split()[1]) for x in Path('/proc/meminfo').read_text().splitlines() if x.startswith('MemAvailable:'))
+          assert available >= 10 * 1024**2
+          assert shutil.disk_usage('.').free >= 7 * 1024**3
+          PY
+      - run: npm ci
+      - name: Essential static and unit gates
+        if: matrix.build == 'production'
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+          npm run lint
+          npm test
+      - name: Build exact candidate
+        run: npm run build
+      - name: Exclude unfinished cloud features
+        run: |
+          test ! -d cloudflare
+          test ! -d src/core/share
+          test ! -d src/components/share
+          test ! -f src/components/tools/redaction/share-link-creator.tsx
+          if grep -rilE 'challenges.cloudflare.com|share-link-creator|turnstile' .next/static; then exit 1; fi
+      - name: Package isolated build
+        run: tar --exclude='.next/cache' -czf /tmp/build.tgz .next public/vendor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.build }}
+          path: /tmp/build.tgz
+          retention-days: 3
+  browsers:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      SHOTEXA_ENABLE_SPIKES: ${{ matrix.build == 'spikes' && '1' || '' }}
+      GROUP: ${{ matrix.group }}
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-${{ matrix.build }}
+          path: /tmp/shotexa-build
+      - run: tar -xzf /tmp/shotexa-build/build.tgz
+      - run: npx playwright install --with-deps $BROWSER
+      - name: Run isolated browser shard
+        run: bash .github/scripts/browser-shard.sh
+      - name: Preserve test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.group }}-${{ matrix.browser }}
+          path: |
+            release-evidence/
+            test-results/
+          retention-days: 7

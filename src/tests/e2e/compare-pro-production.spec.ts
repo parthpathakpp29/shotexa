@@ -161,6 +161,7 @@ test.describe("V2.0F Compare Pro", () => {
     await view(page, "Difference").click();
     await hideLabels(page);
     await expect(page.getByTestId("compare-difference-stats")).toContainText("changed");
+    await expect.poll(() => changedPercent(page), { timeout: 30_000 }).toBeGreaterThan(0);
     const unaligned = await changedPercent(page);
     expect(unaligned).toBeGreaterThan(10);
 
@@ -382,6 +383,7 @@ test.describe("V2.0F Compare Pro", () => {
     await expect(page.getByTestId("compare-difference-stats")).toContainText("changed");
 
     // Changed-region navigation and the summary are in the main column, not hidden away.
+    await expect.poll(() => changedPercent(page), { timeout: 30_000 }).toBeGreaterThan(0);
     await page.getByTestId("compare-region-nav").getByRole("button", { name: "Next change" }).click();
     await expect(page.getByTestId("compare-region-position")).toHaveText("Change 1 of 1");
     await expect(page.getByTestId("compare-summary-metrics")).toContainText("Changed pixels");
