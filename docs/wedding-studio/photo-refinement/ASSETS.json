@@ -1,0 +1,49 @@
+{
+  "demoPhotoMethod": "Built-in image_gen; optional replaceable slot assets, no background people; no generation API in application",
+  "prompts": [
+    {
+      "id": "haldi-demo",
+      "prompt": "Create a high-quality editorial photograph ONLY, no invitation layout, no text, no border. Candid Indian Haldi celebration: two happy fictional adult Indian newlyweds seated together in yellow and ivory festive clothing, laughing during marigold petal shower, warm garden light, lush green background and marigold garlands, elegant realistic natural faces, tasteful documentary wedding photography. Wide landscape 3:2 composition, both faces clear within central 65% so it can crop into a large card photo. No words, no watermarks. This photo is an optional independently replaceable demonstration slot in a local invitation editor, never baked into a decorative background."
+    },
+    {
+      "id": "wedding-demo",
+      "prompt": "Create a high-quality editorial wedding photograph ONLY, no poster, no text, no border. Two fictional adult Indian newlyweds in ivory embroidered wedding clothing sharing a quiet smile while walking through an ornate stone palace courtyard in India. Natural faces, elegant candid pose, warm late-afternoon sunlight, carefully composed full or three-quarter length portrait, clear subject separation, architectural arches softly in background. Portrait 4:5 composition with room around both figures for flexible cropping. No text or watermark. Intended as an optional replaceable demo photo slot, not permanent background."
+    },
+    {
+      "id": "detail-demo",
+      "prompt": "Create a high-quality editorial Indian wedding detail photograph ONLY, no text or layout. Close-up of adult bride and groom gently holding hands, subtle wedding ring, ivory and muted rose embroidered silk sleeves, delicate jasmine flowers and fine traditional jewellery, warm natural light, realistic tactile embroidery and skin, sophisticated softly blurred stone background. Vertical 4:5 composition, hands near center with room around them for crops. No faces needed, no words, no watermark. This will be an optional independently replaceable demo image in a photo collage editor, not a permanent background."
+    }
+  ],
+  "font": {
+    "family": "Anton",
+    "license": "SIL OFL 1.1",
+    "source": "https://github.com/google/fonts/tree/main/ofl/anton",
+    "local": "src/assets/fonts/wedding/Anton-Regular.ttf"
+  },
+  "demoPhotos": [
+    {
+      "path": "public/wedding/demos/haldi.webp",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 409746,
+      "sha256": "29019d524bc8f23f3a1118f9869e98e6b6c9565eeb9ce5cf3b3f7b787959cf5a",
+      "use": "Optional independently replaceable photo slot; never decorative background"
+    },
+    {
+      "path": "public/wedding/demos/wedding.webp",
+      "width": 1122,
+      "height": 1402,
+      "bytes": 453216,
+      "sha256": "9b036e9c79ad9f0c838d453662d2cb38e0d3dca519f4a590058d691567201101",
+      "use": "Optional independently replaceable photo slot; never decorative background"
+    },
+    {
+      "path": "public/wedding/demos/detail.webp",
+      "width": 1122,
+      "height": 1402,
+      "bytes": 380630,
+      "sha256": "9788f5f56d9f805e359425c9605e20e4ec05adfdf6224a42b8f503bec5f64669",
+      "use": "Optional independently replaceable photo slot; never decorative background"
+    }
+  ]
+}

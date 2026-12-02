@@ -1,3 +1,4 @@
+import { WeddingDiscovery } from "@/components/wedding/wedding-discovery";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { ToolIcon } from "@/components/brand";
@@ -63,6 +64,7 @@ export default function ToolsPage() {
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[1100px] px-4 py-14 sm:px-6 sm:py-20">
         <SectionHeading level={1} eyebrow="Tools" title="Every Screenshot Tool," accent="One Workspace" lead="Add screenshots once and move between tools — everything runs in your browser." />
+        <WeddingDiscovery />
         {TOOL_GROUPS.map((group) => (
           <section key={group.id} className="mt-14 first:mt-12">
             <h2 className="t-h2">{group.label}</h2>

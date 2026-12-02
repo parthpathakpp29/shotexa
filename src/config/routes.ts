@@ -5,6 +5,7 @@
  */
 import type { Metadata } from "next";
 import { isIndexable, SOCIAL_IMAGE } from "./site";
+import { WEDDING_PAGES } from "./wedding";
 import { FORMAT_CONVERSION_LIST } from "./format-conversions";
 import { TOOL_LIST, TOOLS, toolByRoute, type ToolId } from "./tools";
 
@@ -16,6 +17,7 @@ export interface StaticRoute {
 }
 
 export const STATIC_ROUTES: StaticRoute[] = [
+  ...WEDDING_PAGES.map(page => ({ path: page.path, title: page.title, description: page.description, indexable: true })),
   { path: "/", title: "Shotexa – Free Private Screenshot Tools Online", description: "Stitch screenshots, hide sensitive information, extract text and create PDFs directly in your browser. Files stay on your device.", indexable: true },
   { path: "/tools", title: "All Screenshot Tools | Shotexa", description: "Every Shotexa screenshot tool — stitch, redact, extract text, PDF and more, all processed locally in your browser.", indexable: true },
   { path: "/workflows", title: "Screenshot Workflows & Recipes | Shotexa", description: "Connect Shotexa tools into local screenshot workflows for safe sharing, product assets, bug reports, documentation and web-ready exports.", indexable: true },

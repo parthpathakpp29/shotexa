@@ -1,0 +1,58 @@
+[
+  {
+    "path": "public/wedding/templates/emerald-paisley.svg",
+    "sha256": "8fea34124e4c8593c2ca580dbdccf5acc0ee804a6ec4097245ad2d6514c46049"
+  },
+  {
+    "path": "public/wedding/templates/gulabi-palace.svg",
+    "sha256": "fae60a91599c3c3668b4232013b785077babef3893f92162d6b4c954bc6a3b7e"
+  },
+  {
+    "path": "public/wedding/templates/haldi-courtyard.svg",
+    "sha256": "d40a9dfa89a9751eb008185f8eb56b6dfa20da0be26e56c129647f09cf04c031"
+  },
+  {
+    "path": "public/wedding/templates/henna-garden.svg",
+    "sha256": "955daf141c0c106eb0cc6bd38b4bd77d6f9a8b6eba1b0dd0ef519068ccc1a8a3"
+  },
+  {
+    "path": "public/wedding/templates/ivory-lotus.svg",
+    "sha256": "72fd81579b251ef64baa72528e83604c53abc6c6c0b746c36cea05f769a94043"
+  },
+  {
+    "path": "public/wedding/templates/marigold-morning.svg",
+    "sha256": "dae11dc0ea3059f86f81609bacdfd52a0a830398697b4efd8da5a054ba78b7c9"
+  },
+  {
+    "path": "public/wedding/templates/midnight-vows.svg",
+    "sha256": "04cab93d796f5cb9ba7c1de670f452c58d91eeb18b99fe19fade6ad7ad1f0998"
+  },
+  {
+    "path": "public/wedding/templates/moonlit-reception.svg",
+    "sha256": "cbc8bc0e113d4deac36652dde0dfd43bc2da85324d524cdc378e49e3f6bf5627"
+  },
+  {
+    "path": "public/wedding/templates/our-next-chapter.svg",
+    "sha256": "74748028718b0ea3764f51def7fc46f72eeed77165439a6e2c137c67e2d0aa3a"
+  },
+  {
+    "path": "public/wedding/templates/rose-rhythm.svg",
+    "sha256": "404b29a11a32bf7d25d4345717b1175ec52bb9cd276cbb90c519b47b8be8f21f"
+  },
+  {
+    "path": "public/wedding/templates/royal-reception.svg",
+    "sha256": "df1561336569a8e98d93709978c7475ad2fa77cd8149d8609028c14430c83077"
+  },
+  {
+    "path": "public/wedding/templates/sangeet-stars.svg",
+    "sha256": "e3ce9dea9d45040bc72afeffa71064f6ef90317dbaff3b2c970bc0c3c0869fd8"
+  },
+  {
+    "path": "public/wedding/templates/welcome-bagh.svg",
+    "sha256": "8c0d211cb6a5f733c15bd4160e9da5f496fb52c83c17b6ebe06ca8026f67a2ff"
+  },
+  {
+    "path": "public/wedding/templates/welcome-mahal.svg",
+    "sha256": "11daf372f0dd6c8726d111e66a9699218bd87199f559c8230230acaba9a8e6a3"
+  }
+]

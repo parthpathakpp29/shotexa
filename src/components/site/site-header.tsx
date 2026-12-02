@@ -16,6 +16,7 @@ import { useShortcutLabel } from "@/lib/use-shortcut-label";
  * grouped Tools menu (built from the registry) rather than a widening row of links.
  */
 const NAV = [
+  { href: "/wedding-invitation-maker", label: "Wedding Studio" },
   { href: "/workflows", label: "Workflows" },
   { href: "/alternatives", label: "Alternatives" },
   { href: "/privacy", label: "Privacy" },
@@ -82,7 +83,7 @@ export function SiteHeader({ onChoose, className }: { onChoose?: () => void; cla
     <header className={cn("sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur supports-[backdrop-filter]:bg-page/80", className)}>
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-4 sm:px-6">
         <Logo />
-        <nav aria-label="Main" className="hidden items-center gap-6 lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-4 xl:gap-6 lg:flex">
           <ToolsMenu />
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className="nav-link t-micro text-ink-2 transition-colors hover:text-ink">
@@ -91,7 +92,7 @@ export function SiteHeader({ onChoose, className }: { onChoose?: () => void; cla
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3">
-          <Badge tone="accent" dot className="hidden sm:inline-flex">
+          <Badge tone="accent" dot className="hidden xl:inline-flex">
             Runs locally
           </Badge>
           {onChoose ? (

@@ -1,0 +1,22 @@
+[
+  {
+    "path": "public/wedding/premium/champagne-elegance.webp",
+    "sha256": "d3c53c5595edc47ea11c87ab907d8f6c78595fc00ea5829efc8b6c39db773c86"
+  },
+  {
+    "path": "public/wedding/premium/nachde-nights.webp",
+    "sha256": "14c3c2c494034a8452bb896d4965b29164265d956e8d64a47812ed836d3809cb"
+  },
+  {
+    "path": "public/wedding/premium/noor-e-sangeet.webp",
+    "sha256": "ed4f080b21b49d57f4ae8f9f181c533f2b4ea6d9d9fe63a462b701d691196d2b"
+  },
+  {
+    "path": "public/wedding/premium/rajwada-courtyard.webp",
+    "sha256": "f84df486257417d748d7c67b1bfdd2bbbdb7e167d97ee84c558b7638f2ece507"
+  },
+  {
+    "path": "public/wedding/premium/rangrez.webp",
+    "sha256": "d46fd417a79aca1e293ad61fc8e749f9cf6f4d7a48cdce1d6eddd31ff049bde8"
+  }
+]

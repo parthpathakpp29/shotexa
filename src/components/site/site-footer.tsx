@@ -37,6 +37,7 @@ export function SiteFooter() {
         <nav aria-label="More">
           <p className="t-micro mb-2 text-white/70 md:mb-4">More</p>
           <ul className="md:space-y-2.5">
+            <li><Link href="/wedding-invitation-maker" className="t-body-sm flex min-h-10 items-center text-white/65 hover:text-white">Wedding Studio</Link></li>
             <li>
               <Link href="/tools" className="t-body-sm flex min-h-10 w-full items-center text-white/65 transition-colors hover:text-white md:inline-flex md:min-h-0 md:w-auto">
                 All tools

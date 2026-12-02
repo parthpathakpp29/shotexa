@@ -57,6 +57,13 @@ const faceDir = "vendor/privacy/yunet-2023mar";
 copyLocal("src/assets/models/privacy/face_detection_yunet_2023mar.onnx", faceDir, "face_detection_yunet_2023mar.onnx");
 copyLocal("src/assets/models/privacy/LICENSE.yunet.txt", faceDir, "LICENSE.txt");
 
+copyLocal("src/assets/fonts/ui/PlayfairDisplay-Medium.ttf", "vendor/wedding", "PlayfairDisplay-Medium.ttf");
+copyLocal("src/assets/fonts/ui/PlayfairDisplay-Italic.ttf", "vendor/wedding", "PlayfairDisplay-Italic.ttf");
+copyLocal("src/assets/fonts/ui/Inter-Regular.ttf", "vendor/wedding", "Inter-Regular.ttf");
+copyLocal("src/assets/fonts/ui/Inter-SemiBold.ttf", "vendor/wedding", "Inter-SemiBold.ttf");
+copyLocal("src/assets/fonts/wedding/Anton-Regular.ttf", "vendor/wedding", "Anton-Regular.ttf");
+copyLocal("src/assets/fonts/wedding/Anton-OFL.txt", "vendor/wedding", "Anton-OFL.txt");
+
 // Searchable PDF: a compact OFL font containing Basic Latin + Devanagari. Kept outside
 // public/vendor (which is generated and ignored) and copied only for local same-origin use.
 copyLocal("src/assets/fonts/Hind-Regular.ttf", "vendor/pdf", "Hind-Regular.ttf");

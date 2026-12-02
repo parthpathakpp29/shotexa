@@ -1,3 +1,4 @@
+import { WeddingDiscovery } from "@/components/wedding/wedding-discovery";
 import { HomeView } from "@/components/home/home-view";
 import { ProductDemoSection } from "@/components/home/product-demo";
 import { ContinuousSection, FaqSection, FinalCta, Hero, PrinciplesSection, PrivacySection, ToolIndexSection } from "@/components/home/sections";
@@ -16,6 +17,7 @@ export default function HomePage() {
           <ProductDemoSection />
           <WorkflowSection />
           <ToolIndexSection />
+          <WeddingDiscovery />
           <PrinciplesSection />
           <ContinuousSection />
           <PrivacySection />

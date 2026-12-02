@@ -1,0 +1,98 @@
+name: Wedding Studio exact Preview verification
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Exact Shotexa Vercel Preview URL
+        required: true
+        type: string
+      release_commit:
+        description: Exact full feature commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: wedding-preview-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CI: 'true'
+  NEXT_TELEMETRY_DISABLED: '1'
+  E2E_BASE_URL: ${{ inputs.url }}
+  RELEASE_COMMIT: ${{ inputs.release_commit }}
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require exact isolated feature source
+        run: |
+          test "$GITHUB_REF" = refs/heads/codex/wedding-studio-v1
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          python3 .github/scripts/verify-source.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm run lint -- --max-warnings=0
+      - run: npx vitest run src/tests/unit --maxWorkers=2
+  hosted:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - browser: chromium
+            suite: wedding
+          - browser: firefox
+            suite: wedding
+          - browser: webkit
+            suite: wedding
+          - browser: chromium
+            suite: v2
+          - browser: webkit
+            suite: v2
+    env:
+      CAPTURE_WEDDING: '1'
+      CAPTURE_WEDDING_UI: '1'
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.SHOTEXA_PREVIEW_BYPASS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Verify real hosted workflows and downloads
+        env:
+          BROWSER: ${{ matrix.browser }}
+          SUITE: ${{ matrix.suite }}
+        shell: bash
+        run: |
+          mkdir -p test-results/evidence
+          printf '%s\n' "$E2E_BASE_URL" > test-results/evidence/preview-url.txt
+          printf '%s\n' "$RELEASE_COMMIT" > test-results/evidence/commit.txt
+          if [ "$SUITE" = wedding ]; then
+            npx playwright test --config=playwright.wedding-preview.config.ts --project="$BROWSER" --workers=1 --reporter=list,json
+          else
+            npx playwright test --config=playwright.preview.config.ts --project="$BROWSER" --workers=1 --reporter=list,json e2e/workspace.spec.ts e2e/editor-production.spec.ts e2e/encode-production.spec.ts e2e/conversion-v21.spec.ts e2e/mobile-production.spec.ts e2e/pdf-production.spec.ts e2e/preview-isolation.spec.ts e2e/safe-share.spec.ts preview/release.spec.ts
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wedding-preview-${{ matrix.suite }}-${{ matrix.browser }}
+          path: |
+            test-results/
+            docs/wedding-studio/evidence/
+            docs/wedding-studio/ui-review/evidence/
+          retention-days: 7
+
