@@ -7,7 +7,7 @@ export default async function setup() {
     const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
     const oidc = process.env.SHOTEXA_PREVIEW_OIDC_TOKEN;
     const headers: Record<string, string> = oidc ? { "x-vercel-trusted-oidc-idp-token": oidc } : secret ? { "x-vercel-protection-bypass": secret, "x-vercel-set-bypass-cookie": "true" } : {};
-    const response = await client.get(origin, { headers, maxRedirects: 0 });
+    const response = await client.get(origin, { headers, maxRedirects: 0, maxRetries: 2 });
     if (new URL(response.url()).origin !== origin || response.status() >= 300 && response.status() < 400) throw new Error("Preview authentication redirected; an accepted Preview credential is required");
     if (!response.ok()) throw new Error(`Preview entry returned HTTP ${response.status()}; authenticated Preview access is required`);
     const state = await client.storageState();

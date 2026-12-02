@@ -25,6 +25,7 @@ export const test = base.extend({
           const response = await route.fetch({
             headers: { ...route.request().headers(), "x-vercel-trusted-oidc-idp-token": token },
             maxRedirects: 0,
+            maxRetries: ["GET", "HEAD"].includes(route.request().method()) ? 2 : 0,
           });
           try { await route.fulfill({ response }); }
           finally { await response.dispose(); }
@@ -51,8 +52,8 @@ export const test = base.extend({
         if (typeof value !== "function") return value;
         return (...args: unknown[]) => {
           if (["get", "head", "fetch", "post", "put", "patch", "delete"].includes(String(property)) && typeof args[0] === "string" && new URL(args[0], origin).origin === origin) {
-            const options = (args[1] ?? {}) as { headers?: Record<string, string>; maxRedirects?: number };
-            args[1] = { ...options, headers: { ...options.headers, "x-vercel-trusted-oidc-idp-token": token }, maxRedirects: 0 };
+            const options = (args[1] ?? {}) as { headers?: Record<string, string>; maxRedirects?: number; maxRetries?: number; method?: string };
+            args[1] = { ...options, headers: { ...options.headers, "x-vercel-trusted-oidc-idp-token": token }, maxRedirects: 0, maxRetries: (["get", "head"].includes(String(property)) || property === "fetch" && ["GET", "HEAD"].includes((options.method ?? "GET").toUpperCase())) ? 2 : 0 };
           }
           const result = Reflect.apply(value, target, args);
           if (result instanceof Promise) return result.catch((error: unknown) => { throw new Error((error instanceof Error ? error.message : "Preview request failed").replaceAll(token, "[REDACTED]")); });
