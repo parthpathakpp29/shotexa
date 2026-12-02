@@ -5,7 +5,7 @@
  * coloured quadrants, so every crop, rotation, flip and resize has a hand-computed expected
  * colour layout (red top-left, green top-right, blue bottom-left, yellow bottom-right).
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../helpers/preview-test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";

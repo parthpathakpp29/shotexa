@@ -1,5 +1,5 @@
 import {waitForWeddingPreview} from "../helpers/wedding-preview";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../helpers/preview-test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { PNG } from "pngjs";
@@ -7,7 +7,7 @@ import { WEDDING_PAGES } from "../../config/wedding";
 import { WEDDING_TEMPLATES } from "../../core/wedding/catalog";
 
 const capture=process.env.CAPTURE_WEDDING==="1";
-const evidence="docs/wedding-studio/evidence";
+const evidence=process.env.WEDDING_EVIDENCE_DIR??"docs/wedding-studio/evidence";
 function save(name:string,bytes:Buffer) { if(capture) { mkdirSync(evidence,{recursive:true}); writeFileSync(evidence+"/"+name,bytes); } }
 async function ready(page:Page) { await expect(page.getByRole("button",{name:/^Download (PNG|JPG|PDF)$/})).toBeEnabled({timeout:30000}); }
 async function download(page:Page,format:"png"|"jpg"|"pdf") {

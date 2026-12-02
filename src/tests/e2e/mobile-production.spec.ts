@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "../helpers/preview-test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { FIXTURE_DIR } from "../helpers/stitch-fixtures";

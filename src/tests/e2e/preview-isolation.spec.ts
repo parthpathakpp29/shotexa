@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../helpers/preview-test";
 import { PNG } from "pngjs";
 import { readFileSync } from "node:fs";
 

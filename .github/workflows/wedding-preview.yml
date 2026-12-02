@@ -1,7 +1,5 @@
 name: Wedding Studio exact Preview verification
 on:
-  push:
-    branches: [codex/wedding-studio-v1]
   workflow_dispatch:
     inputs:
       url:
@@ -94,6 +92,7 @@ jobs:
       E2E_BASE_URL: ${{ needs.source.outputs.url }}
       CAPTURE_WEDDING: '1'
       CAPTURE_WEDDING_UI: '1'
+      SHOTEXA_PREVIEW_OIDC_TOKEN: ${{ secrets.SHOTEXA_PREVIEW_OIDC }}
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.SHOTEXA_PREVIEW_BYPASS }}
     steps:
       - uses: actions/checkout@v4
@@ -114,9 +113,9 @@ jobs:
           printf '%s\n' "$E2E_BASE_URL" > test-results/evidence/preview-url.txt
           printf '%s\n' "$RELEASE_COMMIT" > test-results/evidence/commit.txt
           if [ "$SUITE" = wedding ]; then
-            npx playwright test --config=playwright.wedding-preview.config.ts --project="$BROWSER" --workers=1 --reporter=list,json
+            npx playwright test --config=playwright.wedding-preview.config.ts --project="$BROWSER" --workers=1 --max-failures=1 --reporter=list,json
           else
-            npx playwright test --config=playwright.preview.config.ts --project="$BROWSER" --workers=1 --reporter=list,json e2e/workspace.spec.ts e2e/editor-production.spec.ts e2e/encode-production.spec.ts e2e/conversion-v21.spec.ts e2e/mobile-production.spec.ts e2e/pdf-production.spec.ts e2e/preview-isolation.spec.ts e2e/safe-share.spec.ts preview/release.spec.ts
+            npx playwright test --config=playwright.preview.config.ts --project="$BROWSER" --workers=1 --max-failures=1 --reporter=list,json e2e/workspace.spec.ts e2e/editor-production.spec.ts e2e/encode-production.spec.ts e2e/conversion-v21.spec.ts e2e/mobile-production.spec.ts e2e/pdf-production.spec.ts e2e/preview-isolation.spec.ts e2e/safe-share.spec.ts preview/release.spec.ts
           fi
       - uses: actions/upload-artifact@v4
         if: always()
@@ -127,5 +126,6 @@ jobs:
             docs/wedding-studio/evidence/
             docs/wedding-studio/ui-review/evidence/
           retention-days: 7
+
 
 

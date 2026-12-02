@@ -8,7 +8,7 @@
  *
  * CAPTURE_SCREENSHOTS=1 also writes review screenshots to docs/phase-1/screenshots/.
  */
-import { expect, test, type Download, type Page } from "@playwright/test";
+import { expect, test, type Download, type Page } from "../helpers/preview-test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { FIXTURE_DIR } from "../helpers/stitch-fixtures";

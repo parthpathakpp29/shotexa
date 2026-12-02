@@ -1,5 +1,5 @@
 import {waitForWeddingPreview} from "../helpers/wedding-preview";
-import {test,expect,type Page} from "@playwright/test";
+import {test,expect,type Page} from "../helpers/preview-test";
 import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
 import {PNG} from "pngjs";
 import {PDFDocument,PDFName,PDFRawStream,PDFDict,decodePDFRawStream} from "pdf-lib";

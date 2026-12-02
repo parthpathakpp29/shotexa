@@ -5,7 +5,10 @@ export default async function setup() {
   const client = await request.newContext();
   try {
     const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-    const response = await client.get(origin, { headers: secret ? { "x-vercel-protection-bypass": secret, "x-vercel-set-bypass-cookie": "true" } : {} });
+    const oidc = process.env.SHOTEXA_PREVIEW_OIDC_TOKEN;
+    const headers: Record<string, string> = oidc ? { "x-vercel-trusted-oidc-idp-token": oidc } : secret ? { "x-vercel-protection-bypass": secret, "x-vercel-set-bypass-cookie": "true" } : {};
+    const response = await client.get(origin, { headers, maxRedirects: 0 });
+    if (new URL(response.url()).origin !== origin || response.status() >= 300 && response.status() < 400) throw new Error("Preview authentication redirected; an accepted Preview credential is required");
     if (!response.ok()) throw new Error(`Preview entry returned HTTP ${response.status()}; authenticated Preview access is required`);
     const state = await client.storageState();
     // A domain-scoped cookie avoids sending a bypass credential to vendor/analytics hosts.
@@ -14,3 +17,4 @@ export default async function setup() {
     await writeFile(".cache/preview-auth-state.json", JSON.stringify(state));
   } finally { await client.dispose(); }
 }
+

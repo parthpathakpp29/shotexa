@@ -5,7 +5,7 @@
  * is checked by its file signature, decoded again in the browser, and sampled: dimensions,
  * format, transparency and the JPEG background colour are verified from pixels.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../helpers/preview-test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";

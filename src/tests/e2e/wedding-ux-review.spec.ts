@@ -1,11 +1,11 @@
-import {test,expect,type Page} from "@playwright/test";
+import {test,expect,type Page} from "../helpers/preview-test";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {PNG} from "pngjs";
 import {PDFDocument,PDFName,PDFRawStream,PDFDict,decodePDFRawStream} from "pdf-lib";
 import {WEDDING_PAGES} from "../../config/wedding";
 import {WEDDING_TEMPLATES} from "../../core/wedding/catalog";
 import {featuredWeddingTemplate,orderWeddingTemplates} from "../../core/wedding/discovery";
-const capture=process.env.CAPTURE_WEDDING_UI==="1",root="docs/wedding-studio/ui-review/evidence";
+const capture=process.env.CAPTURE_WEDDING_UI==="1",root=process.env.WEDDING_EVIDENCE_DIR??"docs/wedding-studio/ui-review/evidence";
 function save(name:string,data:Buffer){if(capture){mkdirSync(root,{recursive:true});writeFileSync(root+"/"+name,data);}}
 async function ready(page:Page){await expect(page.getByRole("button",{name:/^Download (PNG|JPG|PDF)$/})).toBeEnabled({timeout:30000});}
 async function download(page:Page,format:"png"|"jpg"|"pdf"){await page.getByRole("combobox",{name:"File format",exact:true}).selectOption(format);await ready(page);const [d]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download "+format.toUpperCase(),exact:true}).click()]);return readFileSync((await d.path())!);}

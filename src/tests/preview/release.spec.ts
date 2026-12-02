@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../helpers/preview-test";
 import { sitemapPaths } from "@/config/routes";
 
 test("Preview keeps production canonicals, blocks indexing and excludes unfinished routes", async ({ page, request }) => {
