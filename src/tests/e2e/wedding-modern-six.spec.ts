@@ -1,5 +1,5 @@
 import {waitForWeddingPreview} from "../helpers/wedding-preview";
-import {test,expect,type Page} from "../helpers/preview-test";
+import {test,expect,type Page, isPreviewReviewBootstrap} from "../helpers/preview-test";
 import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
 import {PNG} from "pngjs";
 import {PDFDocument,PDFName,PDFRawStream,PDFDict,decodePDFRawStream} from "pdf-lib";
@@ -30,7 +30,7 @@ test.beforeEach(async({page})=>{await page.addInitScript(()=>localStorage.setIte
 for(const template of MORE_MODERN_TEMPLATES)test(template.name+" edits bilingual long names, independent crops and real local print exports",async({page,browserName})=>{
  const external:string[]=[],uploads:string[]=[],errors:string[]=[];
  const origin=new URL(process.env.E2E_BASE_URL??"http://localhost:3100").origin;
- page.on("request",r=>{const u=new URL(r.url());if(u.origin!==origin&&u.protocol!=="data:")external.push(r.url());if(!["GET","HEAD"].includes(r.method()))uploads.push(r.url());});page.on("pageerror",e=>errors.push(e.message));
+ page.on("request",r=>{const u=new URL(r.url());if(u.origin!==origin&&u.protocol!=="data:"&&!isPreviewReviewBootstrap(r))external.push(r.url());if(!["GET","HEAD"].includes(r.method()))uploads.push(r.url());});page.on("pageerror",e=>errors.push(e.message));
  await page.setViewportSize({width:390,height:844});await page.goto("/wedding-invitation-maker");await ready(page);
  await page.getByLabel("Occasion",{exact:true}).selectOption(template.occasion);
  await page.locator("#wedding-editor").getByRole("button",{name:new RegExp(template.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"))}).click();await ready(page);

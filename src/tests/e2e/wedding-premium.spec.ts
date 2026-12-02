@@ -1,5 +1,5 @@
 import {waitForWeddingPreview} from "../helpers/wedding-preview";
-import { test,expect,type Page } from "../helpers/preview-test";
+import { test,expect,type Page , isPreviewReviewBootstrap} from "../helpers/preview-test";
 import { mkdirSync,readFileSync,writeFileSync } from "node:fs";
 import { PNG } from "pngjs";
 import { PDFDocument,PDFName,PDFRawStream,PDFDict,decodePDFRawStream } from "pdf-lib";
@@ -43,7 +43,7 @@ test("five premium designs render editable English fields and export real PNGs",
 test("Hindi edits and a local photo survive PNG/JPG/PDF downloads with exact embedded pixels",async({page,browserName})=>{
  const external:string[]=[],uploads:string[]=[],errors:string[]=[];
  const origin=new URL(process.env.E2E_BASE_URL??"http://localhost:3100").origin;
- page.on("request",request=>{if(new URL(request.url()).origin!==origin && new URL(request.url()).protocol!=="data:")external.push(request.url());if(!["GET","HEAD"].includes(request.method()))uploads.push(request.url());});
+ page.on("request",request=>{if(new URL(request.url()).origin!==origin && new URL(request.url()).protocol!=="data:" && !isPreviewReviewBootstrap(request))external.push(request.url());if(!["GET","HEAD"].includes(request.method()))uploads.push(request.url());});
  page.on("pageerror",error=>errors.push(error.message));
  await page.goto("/wedding-invitation-maker");await choose(page,"champagne-elegance");
  await page.getByRole("combobox",{name:"Date language",exact:true}).selectOption("hi");

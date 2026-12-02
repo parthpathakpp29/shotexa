@@ -1,4 +1,4 @@
-import {test,expect,type Page} from "../helpers/preview-test";
+import {test,expect,type Page, isPreviewReviewBootstrap} from "../helpers/preview-test";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {PNG} from "pngjs";
 import {PDFDocument,PDFName,PDFRawStream,PDFDict,decodePDFRawStream} from "pdf-lib";
@@ -41,7 +41,7 @@ for(const config of WEDDING_PAGES)test(config.h1+" exposes clear discovery, craw
 });
 for(const [name,width,height] of [["desktop",1440,1100],["mobile",390,844]] as const)test(name+" gallery to edit, customise, independent photos and real bilingual PNG/JPG/PDF downloads",async({page,browserName})=>{
  const external:string[]=[],uploads:string[]=[],errors:string[]=[];const origin=new URL(process.env.E2E_BASE_URL??"http://localhost:3100").origin;
- page.on('request',r=>{const u=new URL(r.url());if(u.origin!==origin&&u.protocol!=="data:")external.push(r.url());if(!['GET','HEAD'].includes(r.method()))uploads.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
+ page.on('request',r=>{const u=new URL(r.url());if(u.origin!==origin&&u.protocol!=="data:"&&!isPreviewReviewBootstrap(r))external.push(r.url());if(!['GET','HEAD'].includes(r.method()))uploads.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});await page.goto('/wedding-invitation-maker');await ready(page);
  await page.getByRole('textbox',{name:'First name',exact:true}).fill('Chandrashekhar Sharma');await page.getByRole('textbox',{name:'Second name',exact:true}).fill('Mrinalini Vishwanathan');await page.getByRole('textbox',{name:'Venue',exact:true}).fill('Our family garden, Jaipur');
  await page.getByRole('link',{name:'Browse 28 designs',exact:false}).click();await page.getByRole('button',{name:'Use Polaroid Save the Date template',exact:true}).click();await ready(page);

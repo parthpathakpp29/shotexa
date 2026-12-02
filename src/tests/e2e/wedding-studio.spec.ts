@@ -1,5 +1,5 @@
 import {waitForWeddingPreview} from "../helpers/wedding-preview";
-import { test, expect, type Page } from "../helpers/preview-test";
+import { test, expect, type Page , isPreviewReviewBootstrap} from "../helpers/preview-test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { PNG } from "pngjs";
@@ -42,7 +42,7 @@ test("all four SEO pages preselect correctly and serve crawlable original previe
 test("Hindi and English downloads retain pixels, JPG encoding and exact PDF print dimensions",async({page,browserName})=>{
  const outbound:string[]=[]; const uploads:string[]=[];
  const origin=new URL(process.env.E2E_BASE_URL ?? "http://localhost:3100").origin;
- page.on("request",request=>{ if(new URL(request.url()).origin!==origin && new URL(request.url()).protocol!=="data:") outbound.push(request.url()); if(!["GET","HEAD"].includes(request.method())) uploads.push(request.url()); });
+ page.on("request",request=>{ if(new URL(request.url()).origin!==origin && new URL(request.url()).protocol!=="data:" && !isPreviewReviewBootstrap(request)) outbound.push(request.url()); if(!["GET","HEAD"].includes(request.method())) uploads.push(request.url()); });
  await page.goto("/wedding-invitation-maker"); await ready(page);
  await page.getByRole("combobox",{name:"Date language",exact:true}).selectOption("hi");
  await page.getByRole("button",{name:"Use Hindi sample wording",exact:true}).click();
