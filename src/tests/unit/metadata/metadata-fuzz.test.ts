@@ -3,7 +3,8 @@
  *
  * Seeded (reproducible). Per case: inspect + clean (+ verify the output). Properties:
  *  - only MetadataError is thrown (no TypeError/RangeError/undefined reads escape);
- *  - no case takes longer than MAX_MS (no hangs / quadratic blow-ups);
+ *  - each case stays within MAX_MS of CPU work; a low-CPU elapsed overrun
+ *    gets one confirmation within the same MAX_MS wall/CPU budget;
  *  - clean never grows the file by more than the 34-byte minimal EXIF;
  *  - every clean output re-parses, and re-inspection finds no privacy metadata.
  *
@@ -19,6 +20,7 @@ import { MetadataError } from "@/core/metadata/errors";
 import { walkJpeg } from "@/core/metadata/jpeg";
 import { walkPng } from "@/core/metadata/png";
 import { walkWebp } from "@/core/metadata/webp";
+import { measureFuzzCase } from "../../helpers/fuzz-timing";
 
 const DIR = join(process.cwd(), "src", "tests", "fixtures", "metadata");
 const manifest: { id: string; file: string; format: string }[] = JSON.parse(readFileSync(join(DIR, "manifest.json"), "utf8"));
@@ -138,10 +140,15 @@ interface Stats {
   privacyLeftInOutput: string[];
   grewOutput: string[];
   slow: string[];
+  maxCpuMs: number;
+  confirmations: { name: string; firstWallMs: number; firstCpuMs: number; wallMs: number; cpuMs: number }[];
 }
 
-function runCase(name: string, input: Uint8Array, s: Stats) {
-  const t0 = performance.now();
+function createStats(): Stats {
+  return { cases: 0, rejected: {}, cleaned: 0, unchanged: 0, maxMs: 0, maxCase: "", byMutator: {}, uncontrolled: [], invalidOutputs: [], privacyLeftInOutput: [], grewOutput: [], slow: [], maxCpuMs: 0, confirmations: [] };
+}
+
+function checkCase(name: string, input: Uint8Array, s: Stats) {
   try {
     inspectBytes(input);
     const r = cleanBytes(input);
@@ -150,24 +157,32 @@ function runCase(name: string, input: Uint8Array, s: Stats) {
       if (r.output.length > input.length + 64) s.grewOutput.push(name);
       const v = verifyBytes(r.output);
       if (!v.outputValid) s.invalidOutputs.push(name);
-      if (v.unexpectedRemainingPrivacyMetadata.length) s.privacyLeftInOutput.push(`${name}: ${v.unexpectedRemainingPrivacyMetadata[0]}`);
+      if (v.unexpectedRemainingPrivacyMetadata.length) s.privacyLeftInOutput.push(name + ": " + v.unexpectedRemainingPrivacyMetadata[0]);
     } else s.unchanged++;
   } catch (e) {
     if (e instanceof MetadataError) s.rejected[e.code] = (s.rejected[e.code] ?? 0) + 1;
-    else s.uncontrolled.push(`${name}: ${String((e as Error)?.stack ?? e).slice(0, 200)}`);
+    else s.uncontrolled.push(name + ": " + String((e as Error)?.stack ?? e).slice(0, 200));
   }
-  const ms = performance.now() - t0;
-  if (ms > s.maxMs) {
-    s.maxMs = ms;
-    s.maxCase = name;
+}
+
+function runCase(name: string, input: Uint8Array, s: Stats) {
+  let confirmationStats: Stats | undefined;
+  const result = measureFuzzCase(() => checkCase(name, input, s), () => checkCase(name, input, confirmationStats = createStats()), MAX_MS);
+  const { first, confirmation } = result;
+  if (first.wallMs > s.maxMs) { s.maxMs = first.wallMs; s.maxCase = name; }
+  s.maxCpuMs = Math.max(s.maxCpuMs, first.cpuMs, confirmation?.cpuMs ?? 0);
+  if (confirmation && confirmationStats) {
+    s.confirmations.push({ name, firstWallMs: first.wallMs, firstCpuMs: first.cpuMs, wallMs: confirmation.wallMs, cpuMs: confirmation.cpuMs });
+    // A confirmation must retain every correctness and privacy check too.
+    for (const key of ["uncontrolled", "invalidOutputs", "privacyLeftInOutput", "grewOutput"] as const) s[key].push(...confirmationStats[key]);
   }
-  if (ms > MAX_MS) s.slow.push(`${name}: ${ms.toFixed(0)} ms`);
+  if (result.exceeded) s.slow.push(name + ": wall " + first.wallMs.toFixed(0) + " ms, CPU " + first.cpuMs.toFixed(0) + " ms" + (confirmation ? "; confirmation wall " + confirmation.wallMs.toFixed(0) + " ms, CPU " + confirmation.cpuMs.toFixed(0) + " ms" : ""));
   s.cases++;
 }
 
 describe("metadata parser fuzzing", () => {
   it(`${TOTAL} seeded mutation cases + random-byte files`, () => {
-    const s: Stats = { cases: 0, rejected: {}, cleaned: 0, unchanged: 0, maxMs: 0, maxCase: "", byMutator: {}, uncontrolled: [], invalidOutputs: [], privacyLeftInOutput: [], grewOutput: [], slow: [] };
+    const s = createStats();
     const r = rng(0x5eed_e);
     const names = Object.keys(MUTATORS);
     const t0 = performance.now();
@@ -187,7 +202,7 @@ describe("metadata parser fuzzing", () => {
         JSON.stringify({ date: new Date().toISOString(), node: process.version, seed: "0x5eede", totalMs: Math.round(totalMs), ...s, maxMs: +s.maxMs.toFixed(1), uncontrolled: s.uncontrolled.slice(0, 20), invalidOutputs: s.invalidOutputs.slice(0, 20), privacyLeftInOutput: s.privacyLeftInOutput.slice(0, 20), slow: s.slow.slice(0, 20) }, null, 1) + "\n",
       );
     }
-    console.log(JSON.stringify({ cases: s.cases, rejected: s.rejected, cleaned: s.cleaned, unchanged: s.unchanged, maxMs: s.maxMs.toFixed(1), maxCase: s.maxCase, totalMs: Math.round(totalMs) }));
+    console.log(JSON.stringify({ cases: s.cases, rejected: s.rejected, cleaned: s.cleaned, unchanged: s.unchanged, maxMs: s.maxMs.toFixed(1), maxCase: s.maxCase, maxCpuMs: s.maxCpuMs.toFixed(1), confirmations: s.confirmations, totalMs: Math.round(totalMs) }));
     expect(s.uncontrolled).toEqual([]);
     expect(s.invalidOutputs).toEqual([]);
     expect(s.privacyLeftInOutput).toEqual([]);

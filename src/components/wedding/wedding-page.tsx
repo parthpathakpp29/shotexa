@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { WEDDING_PAGES, type WeddingPageConfig } from "@/config/wedding";
 import { WEDDING_TEMPLATES } from "@/core/wedding/catalog";
@@ -12,13 +12,14 @@ export function WeddingPage({ config }: { config: WeddingPageConfig }) {
   const templates = config.occasion === "Wedding" ? WEDDING_TEMPLATES : WEDDING_TEMPLATES.filter(t => t.occasion === config.occasion);
   const featured=orderWeddingTemplates(templates).slice(0,3);
   return <>
-    <WorkspaceSiteHeader />
+    <SiteHeader primaryAction={{ href: "#wedding-gallery", label: "Browse designs" }} />
     <main className={styles.page}>
       <header className={styles.hero}>
         <div><span className={styles.kicker}>SHOTEXA / WEDDING STUDIO</span><h1>{config.h1}</h1><p>{config.lead}</p>
-        <a className={styles.browseTemplates} href="#wedding-gallery">Browse {templates.length} designs <span aria-hidden>↓</span></a>
+        <div className={styles.heroActions}><a className={styles.primaryAction} href="#wedding-editor">Start personalising <span aria-hidden>↗</span></a><a className={styles.browseTemplates} href="#wedding-gallery">Browse {templates.length} designs <span aria-hidden>↓</span></a></div>
+        <p className={styles.journey}>Choose a design <span aria-hidden>→</span> Make it yours <span aria-hidden>→</span> Download</p>
         <div className={styles.trust}><span>Entirely free</span><span>No watermark</span><span>No signup</span><span>Made in your browser</span></div></div>
-        <a className={styles.heroShowcase} href="#wedding-gallery" aria-label="Browse Wedding Studio designs">{featured.map(t=><Image key={t.id} src={weddingPreviewPath(t.id)} alt={t.name + " invitation design"} width={800} height={1120} unoptimized />)}</a>
+        <a className={styles.heroShowcase} href="#wedding-gallery" aria-label="Browse Wedding Studio designs">{featured.map(t=><Image key={t.id} src={weddingPreviewPath(t.id)} alt={t.name + " invitation design"} width={800} height={1120} loading="eager" unoptimized />)}</a>
       </header>
       <WeddingStudio key={config.path} config={config} />
       <section className={styles.section}><h2>{config.guideTitle}</h2><p>{config.guide}</p>

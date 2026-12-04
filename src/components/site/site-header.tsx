@@ -76,7 +76,7 @@ function ToolsMenu() {
 }
 
 /** Marketing header (homepage and content pages). */
-export function SiteHeader({ onChoose, className }: { onChoose?: () => void; className?: string }) {
+export function SiteHeader({ onChoose, className, primaryAction }: { onChoose?: () => void; className?: string; primaryAction?: { href: string; label: string } }) {
   const [open, setOpen] = useState(false);
   const openKey = useShortcutLabel("O");
   return (
@@ -95,7 +95,9 @@ export function SiteHeader({ onChoose, className }: { onChoose?: () => void; cla
           <Badge tone="accent" dot className="hidden xl:inline-flex">
             Runs locally
           </Badge>
-          {onChoose ? (
+          {primaryAction ? (
+            <Button variant="dark" size="sm" asChild className="max-sm:hidden"><Link href={primaryAction.href}>{primaryAction.label}</Link></Button>
+          ) : onChoose ? (
             <Button variant="dark" size="sm" kbd={openKey} onClick={onChoose} className="max-sm:hidden">
               Choose screenshots
             </Button>
