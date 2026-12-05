@@ -142,7 +142,7 @@ test.describe("Phase 2J Compress + Convert", () => {
 
   test("JPEG → compressed JPEG: smaller, same size, valid, source unchanged, local", async ({ page }) => {
     const { errors, outbound } = watch(page);
-    await page.goto("/compress-screenshot");
+    // open() performs the app navigation; generate the fixture before starting prefetches.
     const input = await makeImage(page, "photo.jpg", { width: 800, height: 600, type: "image/jpeg", quality: 1, kind: "noise" });
     await open(page, "/compress-screenshot", input);
     await expect(format(page, "JPEG · original")).toHaveAttribute("aria-checked", "true"); // format kept by default
