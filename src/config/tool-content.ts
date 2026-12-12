@@ -4,7 +4,7 @@
  * written for that tool — nothing here is shared boilerplate. Claims must match what the tool
  * actually does; keep it short enough that the tool, not the copy, stays the page's focus.
  */
-import type { ToolId } from "./tools";
+import type { ToolConfig, ToolId } from "./tools";
 
 export interface ToolContent {
   /** Hint under the uploader. */
@@ -23,6 +23,8 @@ export interface ToolContent {
   faq: { q: string; a: string }[];
   /** Built-in workflows that use this tool, linked from the page. */
   workflows?: string[];
+  /** A next step described in the context of a specific task. */
+  nextStep?: { before: string; href: ToolConfig["route"]; label: string; after: string };
 }
 
 export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
@@ -30,7 +32,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
     dropHint: "Choose a PDF document", inputs: "PDF documents", whatHeading: "What the PDF image converter does",
     intro: "Render selected PDF pages as JPG images for photo-heavy slides, document previews and services that require JPEG. Choose resolution for legible text, then adjust JPEG quality to balance artifacts and file size. Pages are processed one at a time to limit memory use; use PDF to PNG when lossless text and diagram edges matter more than size.",
     steps: [{ title: "Open a PDF", body: "Choose a PDF under 60 MB and up to 80 pages." }, { title: "Select pages and resolution", body: "Pick individual pages or all pages and choose a render scale." }, { title: "Export", body: "Download individual images or a ZIP of selected pages." }],
-    useCases: [{ title: "Share a page", body: "Turn a chart, slide or document page into an image." }, { title: "Reuse page artwork", body: "Convert a page locally, then open its image in Editor or Beautifier without uploading it again." }],
+    useCases: [{ title: "Share a page", body: "Turn a chart, slide or document page into an image." }, { title: "Reuse page artwork", body: "Convert a page locally, then open its image in Editor or Beautifier from the same tab." }],
     privacy: "PDF parsing and page rendering happen locally in your browser. Document contents are not uploaded.", outputs: ["JPG", "PNG", "ZIP"],
     faq: [{ q: "Can I convert a password-protected PDF?", a: "Unlock it first. This converter does not request or store passwords." }, { q: "Is PDF text still editable?", a: "No. Exported pages are raster images; choose a higher scale for readable text." }, { q: "Can I select only some pages?", a: "Yes. Preview the pages, select the ones you need, and download them individually or together." }],
   },
@@ -44,7 +46,8 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
   },
   stitch: {
     dropHint: "or drag and drop two or more overlapping screenshots here",
-    whatHeading: "What Smart Stitch does",
+    whatHeading: "What Smart Stitch does with overlapping screenshots",
+    nextStep: { before: "For independent captures, ", href: "/combine-screenshots", label: "combine screenshots side by side or in a stack", after: " to preserve each whole frame." },
     intro: "Smart Stitch joins overlapping screenshots — a long chat, a web page or a settings screen captured in parts — into one tall image. It finds where each pair overlaps, avoids repeating fixed headers and tab bars when it can identify them, and shows how confident it is about every join so you can check it.",
     steps: [
       { title: "Add screenshots in scroll order", body: "Paste, drop or choose two or more captures, top to bottom. You can reorder them later." },
@@ -59,6 +62,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
     privacy: "Stitching runs in your browser. Your screenshots aren’t uploaded, and they’re cleared when you close the tab.",
     outputs: ["PNG", "JPEG", "WebP"],
     faq: [
+      { q: "How do I capture screenshots for a clean stitch?", a: "Scroll in one direction and keep some of the same content visible in consecutive captures. Keep the page width and zoom consistent. Add the screenshots from top to bottom and check every seam before exporting, especially where a header or footer stays fixed." },
       { q: "Do the screenshots need to overlap?", a: "Yes. Smart Stitch matches content that appears in both screenshots. If they don’t overlap, use Combine to stack them instead." },
       { q: "Why aren’t fixed headers repeated?", a: "When Shotexa can tell that a bar stays in place while you scroll — an app header, a tab bar, a chat input — it leaves out the repeated copies. Check the seam when a join is marked for review." },
       { q: "What if a join is wrong?", a: "Use Adjust manually to drag the seam, nudge it with the arrow keys or type a position. Undo and redo work for every change." },
@@ -66,7 +70,8 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
   },
   combine: {
     dropHint: "or drag and drop two or more screenshots to arrange them in one image",
-    whatHeading: "What Combine does",
+    whatHeading: "What Combine does with separate screenshots",
+    nextStep: { before: "If the captures show successive parts of the same scroll, ", href: "/stitch-screenshots", label: "stitch the overlapping screenshots", after: " to remove repeated content at the joins." },
     intro: "Combine places two or more screenshots in one image — stacked, side by side or in a grid. You set the spacing, alignment, sizing and background, and screenshots are scaled evenly so they’re never stretched. Unlike Smart Stitch, it doesn’t look for overlap: each screenshot stays whole.",
     steps: [
       { title: "Add your screenshots", body: "Paste, drop or choose them, or use results from another Shotexa tool." },
@@ -82,6 +87,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
     outputs: ["PNG", "JPEG", "WebP"],
     faq: [
       { q: "Will my screenshots be stretched?", a: "No. Match width and match height scale each screenshot uniformly, so its proportions stay intact." },
+      { q: "How do I make a before-and-after image?", a: "Add the Before and After images in that order, choose a horizontal layout and use Match height if both images should align at the top and bottom. Adjust spacing so both screenshots are easy to read, then export one image." },
       { q: "What’s the difference from Smart Stitch?", a: "Smart Stitch removes the overlap between scrolling captures to make one continuous image. Combine keeps every screenshot whole and simply arranges them." },
       { q: "Can I use screenshots of different sizes?", a: "Yes. Choose whether to match their widths or heights, or keep their original sizes and align them." },
     ],
@@ -89,7 +95,8 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
   beautify: {
     dropHint: "or drag and drop a screenshot to put it on a background or in a frame",
     whatHeading: "What the Beautifier does",
-    intro: "Turn a plain screenshot into a polished product image. Start with one of 12 visual templates or an original background from the 18-scene library. Add optional text or logo watermarks, save a local Brand Kit, and style several screenshots as a ZIP pack. Frames, perspective, typography and export sizes remain editable.",
+    nextStep: { before: "Once you have styled a launch image, ", href: "/compress-screenshot", label: "compress the export without resizing it", after: " to fit a file-size limit." },
+    intro: "Start with one of 12 templates or 18 backgrounds, then adjust the frame, perspective and captions. To pick background colors, open Background and choose Use screenshot colours to create a gradient from the image. Refine it with Base or Edge. You can save the style to a local Brand Kit and use it across a ZIP pack.",
     steps: [
       { title: "Add a screenshot", body: "Paste, drop or choose an image — or open a result from another Shotexa tool." },
       { title: "Choose a visual template", body: "Browse designs for launches, documentation, portfolios, apps and social posts. Classic presets are also available." },
@@ -112,14 +119,15 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
       { q: "Which sizes are available?", a: "Automatic, common ratios such as 1:1, 4:5 and 16:9, a custom size, and fixed sizes for X, LinkedIn, YouTube thumbnails, Open Graph images and Product Hunt." },
       { q: "Can I change a template after choosing it?", a: "Yes. Templates are starting points. You can change the background, frame, spacing, shadow, perspective, text and export size before downloading." },
       { q: "Does Shotexa add a watermark to every export?", a: "No. Watermarks are optional, free, and fully editable. Your export stays clean unless you add one." },
-      { q: "Where are Brand Kits saved?", a: "In this browser's local storage. A kit can include a chosen logo and style, but your uploaded screenshots are not saved across reloads." },
+      { q: "Where are Brand Kits saved?", a: "In this browser's local storage. A kit can include a chosen logo and style, but the screenshot workspace clears when you reload." },
       { q: "Can I style and export many screenshots together?", a: "Yes. Open Screenshot Packs from the Beautifier, apply a shared template or Brand Kit, adjust any image, then download individual files or a ZIP." },
     ],
     workflows: ["product-screenshot"],
   },
   compare: {
     dropHint: "or drag and drop two screenshots to compare them",
-    whatHeading: "What Compare does",
+    whatHeading: "What the screenshot comparison measures",
+    nextStep: { before: "For a layout that simply shows both whole files, ", href: "/combine-screenshots", label: "arrange the screenshots side by side", after: " and set the spacing between them." },
     intro: "Compare shows what changed between two screenshots. View them side by side, with a before/after slider, as an overlay, or as a measured difference that highlights changed pixels. Shotexa can line the two up automatically, group changes into regions you can step through, compare the visible text, and ignore areas that change on their own.",
     steps: [
       { title: "Add two screenshots", body: "The first is Before and the second is After. A result from another Shotexa tool can be compared with its original." },
@@ -137,6 +145,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
     faq: [
       { q: "Can I compare screenshots of different sizes?", a: "Yes. Both are fitted into one shared frame and neither is stretched. Shotexa tells you exactly how the two files differ in width, height, aspect ratio and format." },
       { q: "What does Difference measure?", a: "Where pixels differ and by how much — either a plain per-channel comparison, or CIE76 delta-E in CIELAB, a colour-science formula that ignores more rendering noise. A region is only labelled added, removed, moved or a text change when the measurement supports it." },
+      { q: "What should I check before treating a visual diff as a regression?", a: "Capture both versions at the same viewport size and zoom. Review the alignment first, then ignore expected changes such as clocks or rotating banners. Use the overlay for layout shifts and the difference view to locate changed regions." },
       { q: "How does automatic alignment work?", a: "Small greyscale copies of the screenshots are matched to measure one offset and, optionally, one uniform scale. The numbers are shown so you can check them. If no reliable match is found, Shotexa says so and compares them unaligned." },
       { q: "Is any of this AI?", a: "No. Every number comes from a fixed formula over the pixels or from OCR output. Shotexa never writes a description of what it thinks changed." },
     ],
@@ -267,7 +276,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
     whatHeading: "What Searchable PDF does",
     intro: "Searchable PDF keeps each screenshot exactly as it looks and places an invisible text layer on top, so the text can be searched, selected and copied in any PDF reader. The text comes from OCR run on your device, and pages use the same smart page breaks as Screenshot to PDF.",
     steps: [
-      { title: "Add screenshots", body: "Results from Smart Stitch or Privacy Guard carry over without another upload." },
+      { title: "Add screenshots", body: "Results from Smart Stitch or Privacy Guard carry over in the same tab." },
       { title: "Recognise the text", body: "Existing OCR results are reused; otherwise Shotexa reads the text in English or English + Hindi." },
       { title: "Review the pages", body: "Check the smart page breaks and adjust any that are flagged." },
       { title: "Export the PDF", body: "Each screenshot is the visible page, with the text layer placed over it." },
@@ -333,10 +342,11 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
   },
   split: {
     dropHint: "or drag and drop a long screenshot to cut it into several images",
-    whatHeading: "What Split does",
-    intro: "Split cuts a long screenshot into several images — into equal parts, every set number of pixels, or at lines you place yourself. The pieces meet exactly at each line, so nothing is lost or repeated.",
+    whatHeading: "What happens when you split a long screenshot",
+    nextStep: { before: "If you have several overlapping captures, ", href: "/stitch-screenshots", label: "make one continuous screenshot with Smart Stitch", after: " before adding your cut lines." },
+    intro: "Split cuts a long screenshot into equal parts, fixed-height pieces or at lines you place yourself. With overlap set to zero, each row appears in exactly one piece. You can add overlap to repeat a strip at the join.",
     steps: [
-      { title: "Add a long screenshot", body: "Or open a Smart Stitch, Combine or edited result without uploading it again." },
+      { title: "Add a long screenshot", body: "Or open a Smart Stitch, Combine or edited result already in this tab." },
       { title: "Choose where to cut", body: "Equal sections, a fixed height, or your own lines. Drag, add and remove lines; every change can be undone." },
       { title: "Export the pieces", body: "Each piece is cut from the original at full resolution. Download them individually or all at once." },
     ],
@@ -348,22 +358,24 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
     privacy: "Splitting and export happen in your browser; nothing is uploaded.",
     outputs: ["PNG", "JPEG", "WebP"],
     faq: [
-      { q: "Will any part of my screenshot be lost?", a: "No. Every row of the original appears in exactly one piece." },
+      { q: "When should I use equal parts, fixed height or custom cuts?", a: "Use equal parts for a set number of images, fixed height when a service limits image height, and custom cuts to keep a heading with its paragraph. Review the last section because it may be shorter in fixed-height mode." },
+      { q: "Will any part of my screenshot be lost?", a: "All original rows are included. Set overlap to zero for one copy of each row, and choose PNG to keep the pixels lossless." },
       { q: "Can I choose where each cut goes?", a: "Yes. Start from an equal split and drag any line, or switch to Custom and click to place your own." },
       { q: "Which formats can the pieces be saved in?", a: "PNG (the lossless default), JPEG and WebP. Very tall pieces are saved as PNG." },
     ],
   },
   compress: {
     dropHint: "or drag and drop a screenshot to make it smaller",
-    whatHeading: "What Compress does",
-    intro: "Compress makes a screenshot file smaller without changing its width or height. Keep the format or switch to JPEG or WebP, set a quality or a target file size, and see the exact new size before you download.",
+    whatHeading: "What changes when you compress a screenshot",
+    nextStep: { before: "If the destination also requires a specific width or height, ", href: "/screenshot-editor", label: "resize the screenshot in Editor", after: " before checking the final file size in Compress." },
+    intro: "Compress changes the encoding while keeping the screenshot’s width and height. Choose WebP or JPEG to adjust quality or try a target size. Use PNG to keep pixels lossless. Check the measured output size and preview the text before you download.",
     steps: [
       { title: "Add a screenshot", body: "PNG, JPEG or WebP — or a result from another Shotexa tool." },
-      { title: "Choose format and quality", body: "Set a quality, or pick a target size and let Shotexa find a quality that fits." },
+      { title: "Choose format and quality", body: "For JPEG or WebP, set a quality or enter a target size. If the requested target is out of reach, Shotexa shows the measured result and flags the missed target." },
       { title: "Compare and download", body: "See the original and new sizes side by side before you save the file." },
     ],
     useCases: [
-      { title: "Attachment limits", body: "Get a screenshot under the size limit for email, chat or a support form." },
+      { title: "Attachment limits", body: "Try the size limit for email, chat or a support form and verify the output is within it before sharing." },
       { title: "Faster pages", body: "Smaller images load faster in docs, blogs and help centres." },
       { title: "Storage and sharing", body: "Keep large screenshots light without resizing them." },
     ],
@@ -373,7 +385,8 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
       { q: "How much smaller will it get?", a: "It depends on the image. Shotexa shows the exact new size and the percentage saved before you download — and says so if a setting would make the file larger." },
       { q: "What’s the trade-off with lower quality?", a: "Smaller files, but text edges can soften and blocky artefacts can appear around sharp lines. Text-heavy screenshots usually look best as WebP or high-quality JPEG." },
       { q: "Why is there no quality setting for PNG?", a: "PNG is lossless — it keeps every pixel exactly. For a much smaller file, choose WebP or JPEG." },
-      { q: "Does compressing change the dimensions?", a: "No. Width and height stay the same; only the file gets smaller." },
+      { q: "Can I compress a screenshot to 200 KB?", a: "Choose JPEG or WebP, enter 200 KB as the target and check the measured result. It may still exceed 200 KB, depending on the screenshot. If the destination allows a smaller image, reduce its pixel dimensions first and retry." },
+      { q: "Does compressing change the dimensions?", a: "No. Width and height stay the same. The new encoding determines the file size." },
     ],
     workflows: ["web-ready"],
   },

@@ -57,7 +57,7 @@ describe("tool registry", () => {
 
   it("ships Split Long Screenshot at one canonical route", () => {
     expect(TOOLS.split).toMatchObject({ route: "/split-long-screenshot", status: "live", category: "edit", minFiles: 1 });
-    expect(TOOLS.split.seo.title).toBe("Split Long Screenshot Online – Cut Into Multiple Images | Shotexa");
+    expect(TOOLS.split.seo.title).toBe("Split a Long Screenshot into Multiple Images | Shotexa");
     expect(TOOLS.split.seo.h1).toBe("Split a Long Screenshot Into Multiple Images");
     for (const synonym of ["/split-screenshot", "/cut-long-screenshot", "/screenshot-splitter"]) expect(toolByRoute(synonym)).toBeUndefined();
     // Long results hand off to it without re-upload, and its pieces continue anywhere useful.
@@ -67,7 +67,7 @@ describe("tool registry", () => {
 
   it("ships Compress and Convert at one canonical route each", () => {
     expect(TOOLS.compress).toMatchObject({ route: "/compress-screenshot", status: "live", category: "edit", minFiles: 1 });
-    expect(TOOLS.compress.seo.title).toBe("Compress Screenshot Online – Reduce Image Size | Shotexa");
+    expect(TOOLS.compress.seo.title).toBe("Compress Screenshots Without Resizing | Shotexa");
     expect(TOOLS.compress.seo.h1).toBe("Compress a Screenshot Online");
     expect(TOOLS.convert).toMatchObject({ route: "/convert-screenshot", status: "live", category: "edit", minFiles: 1 });
     expect(TOOLS.convert.seo.title).toBe("Convert Screenshot – PNG, JPEG & WebP | Shotexa");
@@ -81,7 +81,7 @@ describe("tool registry", () => {
 
   it("ships Compare Screenshots at one canonical route", () => {
     expect(TOOLS.compare).toMatchObject({ route: "/compare-screenshots", status: "live", category: "create", minFiles: 2 });
-    expect(TOOLS.compare.seo.title).toBe("Compare Screenshots Online – Visual Diff & Before/After Comparison | Shotexa");
+    expect(TOOLS.compare.seo.title).toBe("Compare Two Screenshots with a Visual Diff | Shotexa");
     expect(TOOLS.compare.seo.h1).toBe("Compare Two Screenshots Online");
     for (const synonym of ["/before-after-screenshot", "/image-difference", "/screenshot-diff"]) expect(toolByRoute(synonym)).toBeUndefined();
     // Results people check against an original can hand off to it.
@@ -107,7 +107,7 @@ describe("tool registry", () => {
 
   it("ships the Screenshot Beautifier at one canonical route", () => {
     expect(TOOLS.beautify).toMatchObject({ route: "/screenshot-beautifier", status: "live", category: "create", minFiles: 1 });
-    expect(TOOLS.beautify.seo.title).toBe("Screenshot Beautifier, Watermarks & Brand Kits | Shotexa");
+    expect(TOOLS.beautify.seo.title).toBe("Screenshot Beautifier with Backgrounds & Frames | Shotexa");
     expect(TOOLS.beautify.seo.h1).toBe("Beautify Screenshots With Templates and Backgrounds");
     // Frame styles live inside this one tool, not as separate routes.
     for (const synonym of ["/browser-frame", "/phone-mockup", "/screenshot-frame", "/screenshot-mockup"]) expect(toolByRoute(synonym)).toBeUndefined();
@@ -207,21 +207,21 @@ describe("SEO config", () => {
       robots: { index: true },
     });
     expect(toolMetadata("split")).toMatchObject({
-      title: "Split Long Screenshot Online – Cut Into Multiple Images | Shotexa",
+      title: "Split a Long Screenshot into Multiple Images | Shotexa",
       alternates: { canonical: "/split-long-screenshot" },
       robots: { index: true },
     });
     expect(toolMetadata("beautify")).toMatchObject({
-      title: "Screenshot Beautifier, Watermarks & Brand Kits | Shotexa",
+      title: "Screenshot Beautifier with Backgrounds & Frames | Shotexa",
       alternates: { canonical: "/screenshot-beautifier" },
       robots: { index: true },
     });
     expect(toolMetadata("compare")).toMatchObject({
-      title: "Compare Screenshots Online – Visual Diff & Before/After Comparison | Shotexa",
+      title: "Compare Two Screenshots with a Visual Diff | Shotexa",
       alternates: { canonical: "/compare-screenshots" },
       robots: { index: true },
     });
-    expect(toolMetadata("compress")).toMatchObject({ title: "Compress Screenshot Online – Reduce Image Size | Shotexa", alternates: { canonical: "/compress-screenshot" }, robots: { index: true } });
+    expect(toolMetadata("compress")).toMatchObject({ title: "Compress Screenshots Without Resizing | Shotexa", alternates: { canonical: "/compress-screenshot" }, robots: { index: true } });
     expect(toolMetadata("convert")).toMatchObject({ title: "Convert Screenshot – PNG, JPEG & WebP | Shotexa", alternates: { canonical: "/convert-screenshot" }, robots: { index: true } });
     expect(toolMetadata("batch")).toMatchObject({ title: "Batch Process Screenshots Online – Compress, Convert & Resize | Shotexa", alternates: { canonical: "/batch-screenshots" }, robots: { index: true } });
     expect(toolMetadata("remove-background")).toMatchObject({ title: "Remove Background from Image Online — Private Browser Tool | Shotexa", alternates: { canonical: "/remove-background" }, robots: { index: true } });

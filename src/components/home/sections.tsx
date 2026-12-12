@@ -84,7 +84,7 @@ export function PrinciplesSection() {
 const ACTIONS: { icon: ReactNode; title: string; body: string }[] = [
   { icon: <ClipboardPaste />, title: "Paste or drop", body: "Add screenshots straight from your clipboard or files." },
   { icon: <Rows2 />, title: "Stitch or combine", body: "Join overlapping captures, or arrange separate ones in one image." },
-  { icon: <ShieldCheck />, title: "Redact or blur", body: "Black out or blur personal details, and strip private metadata." },
+  { icon: <ShieldCheck />, title: "Redact or blur", body: "Review any suggested regions, then use opaque Blackout for sensitive details. The exported copy also removes image metadata." },
   { icon: <ScanText />, title: "Extract text", body: "Read the text from the result and copy or download it." },
   { icon: <FileText />, title: "Export a PDF", body: "Save a PDF with clean page breaks — searchable when you need it." },
 ];
@@ -93,7 +93,7 @@ export function ContinuousSection() {
   return (
     <section className="border-y border-line bg-surface-3/60 py-20 sm:py-24">
       <div className="mx-auto max-w-[1100px] px-4 sm:px-6">
-        <SectionHeading eyebrow="One workspace" title="One Screenshot," accent="Continuous Actions" lead="Each result stays in your workspace, ready for the next tool — no downloading and re-uploading in between." />
+        <SectionHeading eyebrow="One workspace" title="One Screenshot," accent="Continuous Actions" lead="Each result stays in this tab, ready for the next tool without adding the file again." />
         <ol className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {ACTIONS.map((a, i) => (
             <li key={a.title} className="relative rounded-lg border border-line bg-surface p-5 shadow-xs">
@@ -125,7 +125,7 @@ export function ToolIndexSection() {
   return (
     <section data-testid="home-toolbox" className="py-20 sm:py-24">
       <div className="mx-auto max-w-[1100px] px-4 sm:px-6">
-        <SectionHeading title={`${NUMBER_WORDS[count] ?? count} tools.`} accent="One workspace." lead="Add your screenshots once, then move between tools without uploading anything again." align="left" />
+        <SectionHeading title={`${NUMBER_WORDS[count] ?? count} tools.`} accent="One workspace." lead="Add your screenshots once, then move between tools in the same tab." align="left" />
         <div className="mt-12 grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border border-line bg-surface md:grid-cols-2 lg:grid-cols-4">
           {TOOL_GROUPS.map((group) => (
             <div key={group.id} className="h-full border-b border-line last:border-b-0 md:border-r md:[&:nth-child(2)]:border-r-0 lg:border-b-0 lg:[&:nth-child(2)]:border-r lg:last:border-r-0">

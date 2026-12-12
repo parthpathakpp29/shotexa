@@ -112,7 +112,7 @@ export function ProductDemoSection() {
               </span>
               <span className="t-mono text-[11px] tracking-[0.08em]">SHOTEXA / PRODUCT TOUR</span>
             </div>
-            <span className="hidden t-mono text-[11px] text-white/40 sm:block">LOCAL WORKSPACE</span>
+            <span className="hidden t-mono text-[11px] text-white/55 sm:block">LOCAL WORKSPACE</span>
           </div>
 
           <div className="group relative aspect-video bg-[#11100f]">
@@ -120,7 +120,7 @@ export function ProductDemoSection() {
               ref={videoRef}
               data-testid="product-demo-video"
               className="size-full object-contain"
-              poster="/product/shotexa-demo-poster.png"
+              poster="/product/shotexa-demo-poster.webp"
               src={sourceAttached ? VIDEO_SRC : undefined}
               preload="none"
               muted

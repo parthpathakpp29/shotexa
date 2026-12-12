@@ -4,7 +4,7 @@
  * routes exist for workspace continuity but stay noindex and out of the sitemap.
  */
 import type { Metadata } from "next";
-import { isIndexable, SOCIAL_IMAGE } from "./site";
+import { isIndexable, SITE, SOCIAL_IMAGE } from "./site";
 import { WEDDING_PAGES } from "./wedding";
 import { FORMAT_CONVERSION_LIST } from "./format-conversions";
 import { TOOL_LIST, TOOLS, toolByRoute, type ToolId } from "./tools";
@@ -23,11 +23,11 @@ export const STATIC_ROUTES: StaticRoute[] = [
   { path: "/workflows", title: "Screenshot Workflows & Recipes | Shotexa", description: "Connect Shotexa tools into local screenshot workflows for safe sharing, product assets, bug reports, documentation and web-ready exports.", indexable: true },
   { path: "/privacy", title: "How Shotexa Keeps Screenshots Local | Shotexa", description: "Learn how Shotexa processes screenshots in your browser, keeps files in the current workspace and clears them when the tab closes or reloads.", indexable: true },
   { path: "/alternatives", title: "Shotexa Alternatives & Comparisons | Shotexa", description: "Compare Shotexa with screenshot, image conversion and PDF tools to find the right workflow, with clear strengths and limitations for each.", indexable: true },
-  { path: "/alternatives/xnapper", title: "Best Free Xnapper Alternative for Windows & Web | Shotexa", description: "Looking for an Xnapper alternative? Shotexa is a free, browser-based screenshot beautifier and editor that works on any operating system.", indexable: true },
-  { path: "/alternatives/cleanshot-x", title: "CleanShot X Alternative for Windows & Cross-Platform | Shotexa", description: "Compare CleanShot X with Shotexa. Free online screenshot editor, beautifier and redaction tool that works everywhere, including Windows and Linux.", indexable: true },
-  { path: "/alternatives/snagit", title: "Free Snagit Alternative Online | Shotexa", description: "Need a Snagit alternative for screenshot OCR and editing? Shotexa is a free browser-based tool for capturing text, redacting info, and stitching screenshots.", indexable: true },
-  { path: "/alternatives/pika", title: "Free Pika.style Alternative for Screenshot Mockups | Shotexa", description: "Compare Pika with Shotexa. Create beautiful screenshot mockups and backgrounds in your browser for free, without watermarks.", indexable: true },
-  { path: "/alternatives/shots-so", title: "Free Shots.so Alternative for Screenshot Editing | Shotexa", description: "A free alternative to Shots.so for creating beautiful screenshots, comparing images, and editing UI mockups privately in your browser.", indexable: true },
+  { path: "/alternatives/xnapper", title: "Xnapper Alternative for Windows & Web | Shotexa", description: "Compare Xnapper’s native Mac capture with Shotexa’s browser tools for existing screenshots, including frames, backgrounds, local redaction and stitching.", indexable: true },
+  { path: "/alternatives/cleanshot-x", title: "CleanShot X Alternative for Windows & Cross-Platform | Shotexa", description: "Compare CleanShot X’s Mac capture workflow with Shotexa’s browser tools for stitching, decorating and manually reviewing redactions on existing screenshots.", indexable: true },
+  { path: "/alternatives/snagit", title: "Free Snagit Alternative Online | Shotexa", description: "Compare Snagit’s capture workflow with Shotexa’s browser tools for existing screenshots. Extract editable text, review redactions and stitch overlapping images.", indexable: true },
+  { path: "/alternatives/pika", title: "Free Pika.style Alternative for Screenshot Mockups | Shotexa", description: "Compare Pika.style and Shotexa for screenshot mockups. See how frames, background colors, export sizes and browser-local editing fit your workflow.", indexable: true },
+  { path: "/alternatives/shots-so", title: "Free Shots.so Alternative for Screenshot Editing | Shotexa", description: "Compare Shots.so and Shotexa for product mockups and UI work. See when to use visual diff, backgrounds or device frames on screenshots you already have.", indexable: true },
   { path: "/alternatives/freeconvert", title: "FreeConvert Alternative for Local Image Conversion | Shotexa", description: "Compare Shotexa's browser-local image and PDF-page tools with FreeConvert's broad cloud converter. See format coverage, privacy differences and limitations.", indexable: true },
   { path: "/alternatives/convertio", title: "Convertio Alternative for Screenshot Conversion | Shotexa", description: "Compare local PNG, JPG and WebP workflows in Shotexa with Convertio's wider cloud format catalog, batch options and published retention policy.", indexable: true },
   { path: "/alternatives/ilovepdf", title: "iLovePDF Alternative for PDF Page Images | Shotexa", description: "Compare Shotexa's local PDF-to-PNG/JPG page rendering with iLovePDF's broader PDF editing and embedded-image extraction tools.", indexable: true },
@@ -41,13 +41,24 @@ export function sitemapPaths(): string[] {
 
 const robotsFor = (indexable: boolean): Metadata["robots"] => (indexable && isIndexable() ? { index: true, follow: true } : { index: false, follow: true });
 
+function socialMetadata(path: string, title: string, description: string): Metadata {
+  const wedding = WEDDING_PAGES.find((page) => page.path === path);
+  const image = wedding
+    ? { ...SOCIAL_IMAGE, url: "/wedding/social" + wedding.path + ".jpg", alt: wedding.socialAlt, type: "image/jpeg" }
+    : SOCIAL_IMAGE;
+  return {
+    openGraph: { type: "website", siteName: SITE.name, locale: "en_US", title, description, url: path, images: [image] },
+    ...(wedding && { twitter: { card: "summary_large_image", title, description, images: [image] } }),
+  };
+}
+
 export function staticMetadata(path: StaticRoute["path"]): Metadata {
   const r = STATIC_ROUTES.find((x) => x.path === path)!;
   return {
     title: r.title,
     description: r.description,
     alternates: { canonical: path },
-    openGraph: { title: r.title, description: r.description, url: path, images: [SOCIAL_IMAGE] },
+    ...socialMetadata(path, r.title, r.description),
     robots: robotsFor(r.indexable),
   };
 }
@@ -58,7 +69,7 @@ export function toolMetadata(id: ToolId): Metadata {
     title: t.seo.title,
     description: t.seo.description,
     alternates: { canonical: t.route },
-    openGraph: { title: t.seo.title, description: t.seo.description, url: t.route, images: [SOCIAL_IMAGE] },
+    ...socialMetadata(t.route, t.seo.title, t.seo.description),
     robots: robotsFor(t.status === "live"),
   };
 }

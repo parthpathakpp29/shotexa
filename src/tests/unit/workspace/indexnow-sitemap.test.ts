@@ -1,0 +1,48 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { GET } from "@/app/indexnow.txt/route";
+import sitemap from "@/app/sitemap";
+import { sitemapPaths } from "@/config/routes";
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("IndexNow ownership", () => {
+  it("serves plain-text proof only on the production canonical host", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("SHOTEXA_NOINDEX", "");
+    vi.stubEnv("INDEXNOW_KEY", "synthetic-test-key");
+    const proof = GET(new Request("https://shotexa.com/indexnow.txt"));
+    expect(proof.status).toBe(200);
+    expect(proof.headers.get("content-type")).toContain("text/plain");
+    expect(proof.headers.get("x-robots-tag")).toBe("noindex");
+    expect(await proof.text()).toBe("synthetic-test-key");
+    const proxied = GET(new Request("http://127.0.0.1:3181/indexnow.txt", {
+      headers: { host: "shotexa.com" },
+    }));
+    expect(await proxied.text()).toBe("synthetic-test-key");
+    for (const url of ["https://www.shotexa.com/indexnow.txt", "https://shotexa.com/indexnow.txt?a=1",
+      "https://shotexa-preview.vercel.app/indexnow.txt"]) {
+      expect(GET(new Request(url)).status).toBe(404);
+    }
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(GET(new Request("https://shotexa.com/indexnow.txt")).status).toBe(404);
+  });
+
+  it("disables production proof with noindex or invalid configuration", () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("SHOTEXA_NOINDEX", "1");
+    vi.stubEnv("INDEXNOW_KEY", "synthetic-test-key");
+    const request = new Request("https://shotexa.com/indexnow.txt");
+    expect(GET(request).status).toBe(404);
+    vi.stubEnv("SHOTEXA_NOINDEX", "");
+    vi.stubEnv("INDEXNOW_KEY", "invalid!");
+    expect(GET(request).status).toBe(404);
+  });
+});
+
+it("dates the reviewed editorial changes and omits unverified dates", () => {
+  const entries = sitemap();
+  expect(entries.length).toBe(sitemapPaths().length);
+  expect(entries.filter((entry) => entry.lastModified)).toHaveLength(18);
+  expect(entries.find((entry) => entry.url.endsWith("/compress-screenshot"))?.lastModified).toBe("2026-12-11");
+  expect(entries.find((entry) => entry.url.endsWith("/blur-screenshot"))?.lastModified).toBeUndefined();
+});

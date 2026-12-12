@@ -1,3 +1,4 @@
+import { PageStructuredData } from "@/components/site/page-structured-data";
 import { WeddingDiscovery } from "@/components/wedding/wedding-discovery";
 import { HomeView } from "@/components/home/home-view";
 import { ProductDemoSection } from "@/components/home/product-demo";
@@ -13,6 +14,8 @@ export default function HomePage() {
     <HomeView
       marketing={
         <>
+      <link rel="preload" href="/vendor/fonts/v1/PlayfairDisplay-Italic.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+          <PageStructuredData path="/" />
           <Hero />
           <ProductDemoSection />
           <WorkflowSection />

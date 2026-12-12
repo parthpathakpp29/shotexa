@@ -3,13 +3,19 @@
 import Link from "next/link";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Analytics as VercelAnalytics, type BeforeSendEvent } from "@vercel/analytics/next";
 import { Button } from "@/components/ui/button";
 import { toolByRoute } from "@/config/tools";
 import { analyticsPreference, configureAnalytics, disableAnalytics, GA_MEASUREMENT_ID, saveAnalyticsPreference, saveVercelAnalyticsEnabled, safeAnalyticsPath, safeAnalyticsUrl, safeVercelReferrer, trackAnalyticsEvent, trackPageView, vercelAnalyticsEnabled, type AnalyticsPreference } from "@/lib/analytics";
 
 const PREFERENCES_EVENT = "shotexa:analytics-preferences";
+const PREFERENCE_CHANGED_EVENT = "shotexa:analytics-preference-changed";
+
+function subscribeToPreference(listener: () => void) {
+  window.addEventListener(PREFERENCE_CHANGED_EVENT, listener);
+  return () => window.removeEventListener(PREFERENCE_CHANGED_EVENT, listener);
+}
 
 function filterVercelAnalyticsEvent(event: BeforeSendEvent): BeforeSendEvent | null {
   if (!vercelAnalyticsEnabled() || !safeVercelReferrer(document.referrer)) return null;
@@ -23,7 +29,12 @@ export function AnalyticsPreferencesButton() {
 
 export function AnalyticsConsent({ enabled }: { enabled: boolean }) {
   const pathname = usePathname();
-  const [preference, setPreference] = useState<AnalyticsPreference | "loading">("loading");
+  // Read the local choice at hydration without waiting for analytics initialization.
+  const preference = useSyncExternalStore<AnalyticsPreference | "loading">(
+    subscribeToPreference,
+    analyticsPreference,
+    () => "loading",
+  );
   const [vercelEnabled, setVercelEnabled] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [ready, setReady] = useState(false);
@@ -35,7 +46,6 @@ export function AnalyticsConsent({ enabled }: { enabled: boolean }) {
       const saved = analyticsPreference();
       if (enabled && saved === "accepted") configureAnalytics(window.location.pathname);
       setVercelEnabled(enabled && vercelAnalyticsEnabled(saved));
-      setPreference(saved);
     }, 0);
     const open = () => setSettingsOpen(true);
     const onDownload = (event: MouseEvent) => {
@@ -62,17 +72,19 @@ export function AnalyticsConsent({ enabled }: { enabled: boolean }) {
   if (!enabled) return null;
 
   function choose(value: Exclude<AnalyticsPreference, null>) {
+    const previous = analyticsPreference();
+    const keepVercelEnabled = vercelAnalyticsEnabled(previous);
     if (!saveAnalyticsPreference(value)) { setStorageError(true); return; }
-    saveVercelAnalyticsEnabled(vercelEnabled);
+    saveVercelAnalyticsEnabled(keepVercelEnabled);
     setStorageError(false);
     setSettingsOpen(false);
-    if (value === "rejected" && preference === "accepted") {
+    if (value === "rejected" && previous === "accepted") {
       disableAnalytics();
       window.location.reload();
       return;
     }
     if (value === "accepted") configureAnalytics(window.location.pathname);
-    setPreference(value);
+    window.dispatchEvent(new Event(PREFERENCE_CHANGED_EVENT));
   }
 
   return <>

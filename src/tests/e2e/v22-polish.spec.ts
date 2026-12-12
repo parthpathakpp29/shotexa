@@ -100,7 +100,7 @@ test("realistic screenshots keep transparent logos separate and pattern scope ma
   const sourceLogo = PNG.sync.read(readFileSync(logo));
   expect(sourceLogo.data[3]).toBe(0);
   const screenshotsBeforeLogo = await page.getByTestId("file-item").count();
-  await page.getByLabel("Upload watermark logo").setInputFiles(logo);
+  await page.getByLabel("Choose watermark logo").setInputFiles(logo);
   await expect(page.getByTestId("file-item")).toHaveCount(screenshotsBeforeLogo);
   await expect(page.getByRole("combobox", { name: "Watermark logo image" })).toHaveValue(/.+/);
   const withLogo = await exportImage(page, "watermark-transparent-logo.png");
@@ -123,7 +123,7 @@ test("saved branding survives reload, supports per-image overrides and ZIP expor
   await page.getByRole("button", { name: "Watermark Stamp Pro" }).click();
   await page.getByTestId("watermark-add-text").click();
   await page.getByLabel("Watermark text").fill("NORTHSTAR");
-  await page.getByLabel("Upload watermark logo").setInputFiles(logo);
+  await page.getByLabel("Choose watermark logo").setInputFiles(logo);
   await page.getByRole("button", { name: "Brand Kit" }).click();
   await page.getByLabel("Brand name").fill("Northstar launch");
   await page.getByTestId("brand-save").click();

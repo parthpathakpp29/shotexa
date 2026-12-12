@@ -1,3 +1,4 @@
+import { PageStructuredData } from "@/components/site/page-structured-data";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
@@ -46,6 +47,7 @@ const ALTERNATIVES = [
 export default function AlternativesHubPage() {
   return (
     <>
+      <PageStructuredData path="/alternatives" />
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[1100px] px-4 py-14 sm:px-6 sm:py-20">
         <SectionHeading 
@@ -86,7 +88,7 @@ export default function AlternativesHubPage() {
               For a wide range of file formats and cloud imports, compare FreeConvert and Convertio. If you need to edit, merge, sign, or extract embedded images from PDFs, iLovePDF has a broader PDF toolkit. Shotexa focuses on local screenshot conversion and selected PDF page images, so choose based on the work you need to complete.
             </p>
             <p>
-              Choose Shotexa when you already have the screenshot and want a browser-based workspace to work with it. You can upload, paste, or drag and drop screenshots to edit and beautify them; use manual Blur, Pixelate, or Blackout; extract text with OCR; stitch, combine, compare, or split images; create PDFs or searchable PDFs; compress or convert files; clean metadata; and process batches. It does not replace native capture or screen recording, so the right choice depends on whether you need to capture first or process a screenshot you already have.
+              Choose Shotexa when you already have the screenshot and want a browser-based workspace to work with it. Choose, paste, or drop screenshots to edit and beautify them; review local redaction suggestions in Safe Share and apply Blackout where needed; extract text with OCR; stitch, combine, compare, or split images; create PDFs or searchable PDFs; compress or convert files; clean metadata; and process batches. It does not replace native capture or screen recording, so the right choice depends on whether you need to capture first or process a screenshot you already have.
             </p>
           </div>
         </section>

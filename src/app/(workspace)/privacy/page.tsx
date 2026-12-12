@@ -1,3 +1,4 @@
+import { PageStructuredData } from "@/components/site/page-structured-data";
 import { SiteFooter } from "@/components/site/site-footer";
 import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
 import { SectionHeading } from "@/components/ui/primitives";
@@ -20,7 +21,7 @@ const POINTS = [
   },
   {
     title: "What is downloaded to your browser",
-    body: "Like any website, Shotexa’s pages and code are downloaded from our servers. The heavier engines are not: the image-alignment engine used by Smart Stitch, the text-recognition engine and its language data, and the background-removal model and its runtime are each downloaded only when you first use the tool that needs them, and they are served from Shotexa rather than a third party.",
+    body: "Like any website, Shotexa’s pages and code are downloaded from our servers. Your browser downloads the larger engines from Shotexa as needed, including Smart Stitch alignment, text recognition and its language data, and the background-removal model and runtime.",
   },
   {
     title: "Reading, analysing and comparing happen locally too",
@@ -47,6 +48,7 @@ const POINTS = [
 export default function PrivacyPage() {
   return (
     <>
+      <PageStructuredData path="/privacy" />
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[760px] px-4 py-14 sm:px-6 sm:py-20">
         <SectionHeading level={1} align="left" eyebrow="Privacy" title="How Shotexa Keeps" accent="Screenshots Local" lead="A plain description of what happens to your files." />

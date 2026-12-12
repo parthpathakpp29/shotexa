@@ -1,3 +1,4 @@
+import { PageStructuredData } from "@/components/site/page-structured-data";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -13,10 +14,11 @@ import { Uploader } from "./uploader";
  * shared uploader first, then the tool's explanation below it. Server component (the
  * uploader is a client island).
  */
-export function ToolLanding({ tool, dropHint, children, variant, showEducation = true, fileLabel }: { tool: ToolId; dropHint?: string; children?: ReactNode; variant?: { name: string; h1: string; description: string }; showEducation?: boolean; fileLabel?: string }) {
+export function ToolLanding({ tool, dropHint, children, variant, showEducation = true, fileLabel }: { tool: ToolId; dropHint?: string; children?: ReactNode; variant?: { id: string; name: string; h1: string; description: string }; showEducation?: boolean; fileLabel?: string }) {
   const t = TOOLS[tool];
   return (
     <>
+      <PageStructuredData path={variant ? "/" + variant.id : t.route} />
       <WorkspaceSiteHeader />
       <main>
         <section className="mx-auto max-w-[880px] px-4 pb-16 pt-12 text-center sm:px-6 sm:pt-16">

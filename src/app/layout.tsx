@@ -1,36 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import { isIndexable, SITE, SOCIAL_IMAGE } from "@/config/site";
 import { Toaster } from "@/components/ui/toaster";
 import { AnalyticsConsent } from "@/components/site/analytics-consent";
 import "./globals.css";
-
-// Self-host the original visual system so builds never depend on a font CDN.
-const playfair = localFont({
-  src: [
-    { path: "../assets/fonts/ui/PlayfairDisplay-Medium.ttf", weight: "500", style: "normal" },
-    { path: "../assets/fonts/ui/PlayfairDisplay-Italic.ttf", weight: "400", style: "italic" },
-  ],
-  variable: "--font-playfair",
-  display: "swap",
-});
-const inter = localFont({
-  src: [
-    { path: "../assets/fonts/ui/Inter-Regular.ttf", weight: "400", style: "normal" },
-    { path: "../assets/fonts/ui/Inter-Medium.ttf", weight: "500", style: "normal" },
-    { path: "../assets/fonts/ui/Inter-SemiBold.ttf", weight: "600", style: "normal" },
-  ],
-  variable: "--font-inter",
-  display: "swap",
-});
-const plexMono = localFont({
-  src: [
-    { path: "../assets/fonts/ui/IBMPlexMono-Regular.ttf", weight: "400", style: "normal" },
-    { path: "../assets/fonts/ui/IBMPlexMono-Medium.ttf", weight: "500", style: "normal" },
-  ],
-  variable: "--font-plex-mono",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -51,7 +23,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${playfair.variable} ${inter.variable} ${plexMono.variable} antialiased`}>
+    <html lang="en" className="antialiased">
+      <head>
+        <link rel="preload" href="/vendor/fonts/v1/PlayfairDisplay-Medium.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/vendor/fonts/v1/Inter-Regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body className="min-h-dvh bg-page text-ink">
         {children}
         <Toaster />

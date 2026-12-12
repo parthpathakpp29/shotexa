@@ -3,6 +3,7 @@ import type { Comparison } from "@/components/alternatives/comparison-page";
 export const CONVERTER_COMPARISONS = {
   freeconvert: {
     competitor: "FreeConvert",
+    example: { title: "Make a screenshot small enough for a support form", before: "Open a PNG, JPEG or WebP in ", href: "/compress-screenshot", label: "Compress and set a file-size target", after: ". Use JPEG or WebP for the target setting and check the measured size and small text before submitting the file." },
     lead: "Choose between a focused browser-local image workspace and a much broader cloud converter with advanced format settings.",
     overview: "FreeConvert is built for converting many kinds of files, including formats Shotexa does not decode. Its image converter offers resize and metadata options and accepts sources from device or connected services. Shotexa is narrower: common screenshot formats, supported passive SVGs and PDF page images, with an editor, privacy tools and local processing around the result. FreeConvert says uploaded files are deleted after eight hours; that is different from Shotexa's default local conversion, where no source file is sent to a conversion server.",
     rows: [
@@ -12,7 +13,7 @@ export const CONVERTER_COMPARISONS = {
       { topic: "After conversion", shotexa: "Result stays in a temporary workspace for editing, redaction and PDF creation", competitor: "Download the converted file; other FreeConvert tools are available" },
       { topic: "Large or unusual files", shotexa: "Browser memory and explicit format limits apply", competitor: "Supports larger files and formats outside Shotexa's scope, subject to its current limits" },
     ],
-    shotexaFit: "You already have a screenshot, WebP, PNG, JPEG, supported SVG or PDF and want a quick local conversion that flows into annotation, privacy redaction or screenshot styling without another upload.",
+    shotexaFit: "You already have a screenshot, WebP, PNG, JPEG, supported SVG or PDF and want a quick local conversion that flows into annotation, privacy redaction or screenshot styling without adding the file again.",
     competitorFit: "You need RAW photos, uncommon formats, video/audio conversion, a larger file allowance, or conversion controls that Shotexa's focused browser tools do not offer.",
     caveat: "Shotexa is not a universal file converter. FreeConvert states an automatic deletion window for its uploads; this page does not suggest that its files are stored indefinitely or that its security claims are false.",
     links: [{ label: "Image converter", href: "/convert-screenshot", detail: "Compare PNG, JPEG and WebP outputs locally." }, { label: "PDF to PNG", href: "/pdf-to-png", detail: "Render selected PDF pages to lossless images." }, { label: "SVG to JPG", href: "/svg-to-jpg", detail: "Choose the size and solid background." }],
@@ -21,6 +22,7 @@ export const CONVERTER_COMPARISONS = {
   },
   convertio: {
     competitor: "Convertio",
+    example: { title: "Convert a transparent WebP for a slide deck", before: "Use ", href: "/webp-to-png", label: "WebP to PNG to keep transparent pixels", after: ". If your destination requires JPG, choose a background color before converting because JPEG uses an opaque background." },
     lead: "Compare Shotexa's local screenshot conversions with Convertio's broad cloud-based file conversion catalog.",
     overview: "Convertio supports many more image types and conversion directions than Shotexa, plus cloud imports and batches. Its own documentation says conversion happens in the cloud, input files are deleted after conversion and output files normally remain available for up to 24 hours. Shotexa's narrower PNG/JPEG/WebP workflow runs in the browser and keeps the converted result alongside the original for editing, redaction and export during the current tab session.",
     rows: [
@@ -39,6 +41,7 @@ export const CONVERTER_COMPARISONS = {
   },
   ilovepdf: {
     competitor: "iLovePDF",
+    example: { title: "Share one PDF page in a ticket or presentation", before: "Open the document in ", href: "/pdf-to-png", label: "PDF to PNG and select just the page you need", after: ". Choose a resolution that keeps labels readable, then download the page image and check it before attaching it." },
     lead: "Shotexa is useful for turning selected PDF pages into images and working with screenshots; iLovePDF is a much broader PDF toolkit.",
     overview: "iLovePDF's online PDF to JPG tool can render pages or extract images embedded inside a PDF. Its wider suite also edits, merges, splits, signs and converts PDF documents. Shotexa does not provide those document-editing workflows or embedded-image extraction. It previews pages and rasterizes the ones you select to JPG or PNG locally, then keeps the page images in the screenshot workspace for redaction, annotation and design. iLovePDF also offers a separate desktop application for local processing, so this comparison distinguishes its online workflow from that desktop option.",
     rows: [

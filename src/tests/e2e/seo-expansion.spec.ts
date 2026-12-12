@@ -196,3 +196,69 @@ test("comparison pages and format pages have self canonicals, sitemap entries an
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await saveScreenshot(page, `alternatives-freeconvert-${browserName}-mobile.png`);
 });
+
+
+test("all canonical pages serve truthful JSON-LD and Wedding pages serve their own share images", async ({ request }) => {
+  const sitemapResponse = await request.get("/sitemap.xml");
+  expect(sitemapResponse.ok()).toBe(true);
+  const sitemap = await sitemapResponse.text();
+  const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), ([, url]) => new URL(url));
+  expect(urls).toHaveLength(43);
+  expect(new Set(urls.map((url) => url.pathname)).size).toBe(43);
+
+  const websitePages = new Set(["/", "/tools", "/workflows", "/privacy", "/alternatives"]);
+  const weddingImages = new Set<string>();
+  let breadcrumbCount = 0;
+  for (const url of urls) {
+    const response = await request.get(url.pathname);
+    expect(response.ok(), url.pathname).toBe(true);
+    const html = await response.text();
+    const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    expect(scripts, url.pathname).toHaveLength(1);
+    const schema = JSON.parse(scripts[0][1]);
+    expect(schema["@context"]).toBe("https://schema.org");
+
+    type Entity = { "@type": string; "@id": string; [key: string]: unknown };
+    const graph = schema["@graph"] as Entity[];
+    const main = graph.find((node) => ["WebPage", "CollectionPage"].includes(node["@type"]));
+    const canonical = url.pathname === "/" ? url.origin : url.href;
+    expect(main?.url).toBe(canonical);
+    if (!websitePages.has(url.pathname) && !url.pathname.startsWith("/alternatives/")) {
+      expect(graph).toContainEqual(expect.objectContaining({
+        "@type": "WebApplication", url: canonical, offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+      }));
+    } else {
+      expect(graph.some((node) => node["@type"] === "WebApplication")).toBe(false);
+    }
+    if (url.pathname === "/") {
+      expect(graph).toContainEqual(expect.objectContaining({ "@type": "WebSite", name: "Shotexa", url: canonical }));
+      expect(graph).toContainEqual(expect.objectContaining({ "@type": "Organization", name: "Shotexa", url: canonical }));
+    }
+    const breadcrumb = graph.find((node) => node["@type"] === "BreadcrumbList");
+    if (breadcrumb) {
+      breadcrumbCount++;
+      expect(breadcrumb.itemListElement).toEqual([
+        expect.objectContaining({ position: 1, item: url.origin }),
+        expect.objectContaining({ position: 2, item: url.origin + "/tools" }),
+        expect.objectContaining({ position: 3, item: canonical }),
+      ]);
+    }
+    expect(JSON.stringify(graph)).not.toMatch(/"aggregateRating"|"review"|"FAQPage"/);
+    expect(html).toContain('<meta property="og:type" content="website"');
+
+    if (url.pathname.endsWith("-maker")) {
+      const image = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+      expect(image).toBe(url.origin + "/wedding/social" + url.pathname + ".jpg");
+      expect(html).toContain('<meta name="twitter:image" content="' + image + '"');
+      expect(html).toContain('<meta property="og:image:width" content="1200"');
+      expect(html).toContain('<meta property="og:image:height" content="630"');
+      expect(html).toMatch(/<meta property="og:image:alt" content="[^"]+"/);
+      const shareImage = await request.get(new URL(image!).pathname);
+      expect(shareImage.ok()).toBe(true);
+      expect(shareImage.headers()["content-type"]).toContain("image/jpeg");
+      weddingImages.add(image!);
+    }
+  }
+  expect(breadcrumbCount).toBe(26);
+  expect(weddingImages.size).toBe(4);
+});

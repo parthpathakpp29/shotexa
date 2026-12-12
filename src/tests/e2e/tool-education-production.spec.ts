@@ -55,13 +55,23 @@ test.describe("Tool pages teach without getting in the way", () => {
 
   test("explanations load no tool engine, model or OCR data", async ({ page }) => {
     const requested: string[] = [];
-    page.on("request", (request) => { if (request.url().includes("/vendor/")) requested.push(request.url()); });
+    const fonts = new Set<string>();
+    page.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (!pathname.startsWith("/vendor/")) return;
+      if (request.resourceType() === "font" && /^\/vendor\/fonts\/v1\/[\w-]+\.woff2$/.test(pathname)) {
+        fonts.add(pathname);
+      } else {
+        requested.push(request.url());
+      }
+    });
     for (const route of ["/remove-background", "/redact-screenshot", "/screenshot-to-data", "/compare-screenshots", "/screenshot-to-text", "/screenshot-beautifier"]) {
       await page.goto(route);
       await page.getByTestId("tool-education").scrollIntoViewIfNeeded();
       await page.waitForLoadState("networkidle");
     }
     expect(requested).toEqual([]);
+    expect(fonts).toContain("/vendor/fonts/v1/Inter-Regular.woff2");
   });
 
   test("representative pages, for visual review", async ({ page }, testInfo) => {

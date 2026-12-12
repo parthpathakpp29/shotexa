@@ -73,7 +73,7 @@ export function WorkflowSection() {
   return (
     <section data-testid="home-workflow" className="overflow-x-hidden border-t border-line bg-surface-3/60 py-20 sm:py-24">
       <div className="mx-auto max-w-[1100px] px-4 sm:px-6">
-        <SectionHeading eyebrow="Connected workflow" title="Upload Once." accent="Execute Any Tool." lead="Your screenshots stay loaded in this browser tab, so you can move from one tool to the next without adding them again." />
+        <SectionHeading eyebrow="Connected workflow" title="Add Screenshots Once." accent="Use Any Tool." lead="Your screenshots stay loaded in this browser tab, so you can move from one tool to the next without adding them again." />
         <div role="tablist" aria-label="Workflow steps" className="mx-auto mt-10 grid w-full max-w-3xl grid-cols-2 gap-1 sm:flex sm:items-center sm:justify-between sm:gap-1">
           {STEPS.map((s, i) => (
             <div key={s.key} className={cn("flex min-w-0 items-center gap-1 sm:flex-1", i === STEPS.length - 1 && "col-span-2 sm:col-span-1 sm:flex-none")}>

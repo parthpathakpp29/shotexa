@@ -1,3 +1,4 @@
+import { PageStructuredData } from "@/components/site/page-structured-data";
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
 import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
@@ -31,6 +32,7 @@ export default function CleanShotXAlternativePage() {
 
   return (
     <>
+      <PageStructuredData path="/alternatives/cleanshot-x" />
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[760px] px-4 py-14 sm:px-6 sm:py-20">
         <SectionHeading 
@@ -79,7 +81,7 @@ export default function CleanShotXAlternativePage() {
               </ul>
             </div>
             <div>
-              <h3 className="t-h3 mb-3 text-accent">Where Shotexa is stronger</h3>
+              <h3 className="t-h3 mb-3 text-accent-ink">Where Shotexa is stronger</h3>
               <ul className="space-y-2 t-body-sm text-ink-2">
                 <li className="flex gap-2"><Check className="size-4 shrink-0 mt-0.5 text-accent" /> Available via web browser on Windows, Linux, and Mac.</li>
                 <li className="flex gap-2"><Check className="size-4 shrink-0 mt-0.5 text-accent" /> Screenshot files stay on your device during Shotexa processing.</li>
@@ -97,6 +99,9 @@ export default function CleanShotXAlternativePage() {
           <p className="t-body-sm mb-4 text-ink-2">
             CleanShot X makes more sense if capturing and recording your screen is part of your everyday Mac workflow. If you frequently share visual feedback with a team using instant cloud links, the native integration is worth the price.
           </p>
+
+          <h2 className="t-h2 mt-12 mb-4">Turn partial captures into one long image</h2>
+          <p className="t-body-sm text-ink-2">Use your existing capture shortcut for each section of a page and leave repeated content between captures. Add them to <Link href="/stitch-screenshots" prefetch={false} className="text-accent-ink underline underline-offset-4">Smart Stitch in scroll order</Link> and review each join before exporting.</p>
 
           <h2 className="t-h2 mt-12 mb-6">Relevant Shotexa Tools</h2>
           <div className="grid gap-4 sm:grid-cols-3">

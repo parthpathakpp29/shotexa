@@ -1,3 +1,4 @@
+import { PageStructuredData } from "@/components/site/page-structured-data";
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
 import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
@@ -14,7 +15,7 @@ const TABLE_DATA = [
   { feature: "Platform", shotexa: "Web Browser", competitor: "macOS native app" },
   { feature: "Price", shotexa: "Free", competitor: "Paid license; see current plans" },
   { feature: "Screenshot Beautifier", shotexa: "Yes", competitor: "Yes" },
-  { feature: "Auto-Redaction", shotexa: "Local text and face suggestions, with required review", competitor: "Yes" },
+  { feature: "Redaction", shotexa: "Local suggestions for likely sensitive text and faces, followed by your review", competitor: "Automatic redaction" },
   { feature: "Text Extraction (OCR)", shotexa: "Yes", competitor: "Yes" },
   { feature: "Image Stitching", shotexa: "Yes (Smart Stitch)", competitor: "No" },
   { feature: "Installation Required", shotexa: "No", competitor: "Yes" },
@@ -22,7 +23,7 @@ const TABLE_DATA = [
 
 const FAQ = [
   { q: "Can I use Xnapper on Windows?", a: "No, Xnapper is a macOS native application. If you need a Windows tool to beautify screenshots, Shotexa runs directly in your web browser." },
-  { q: "Does Shotexa automatically blur sensitive data like Xnapper?", a: "No. Xnapper includes automatic detection for things like emails and credit cards. Shotexa provides manual blur, pixelate, and blackout tools so you can exactly control what gets hidden." },
+  { q: "How does Shotexa find and redact sensitive details?", a: "Safe Share can suggest regions for likely sensitive text and faces on your device. Review the suggestions, add any regions it missed, and use opaque Blackout for information that must stay hidden." },
 ];
 
 export default function XnapperAlternativePage() {
@@ -30,6 +31,7 @@ export default function XnapperAlternativePage() {
 
   return (
     <>
+      <PageStructuredData path="/alternatives/xnapper" />
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[760px] px-4 py-14 sm:px-6 sm:py-20">
         <SectionHeading 
@@ -43,7 +45,7 @@ export default function XnapperAlternativePage() {
         
         <div className="mt-12 text-ink">
           <p className="t-body mb-8">
-            Choose Xnapper if you use a Mac and want a native tool that captures your screen, automatically redacts sensitive text, and applies padding and backgrounds in one step. Shotexa is aimed at a different workflow: working with screenshots you already have. Instead of replacing your system capture tool, Shotexa acts as a browser workspace where you can upload, paste, beautify, edit, and stitch existing screenshots on any operating system.
+            Choose Xnapper if you use a Mac and want a native tool that captures your screen, automatically redacts sensitive text, and applies padding and backgrounds in one step. Shotexa is aimed at a different workflow: working with screenshots you already have. Instead of replacing your system capture tool, Shotexa acts as a browser workspace where you can choose files, paste, beautify, edit, and stitch existing screenshots on any operating system.
           </p>
 
           <h2 className="t-h2 mt-12 mb-6">Feature Comparison</h2>
@@ -78,7 +80,7 @@ export default function XnapperAlternativePage() {
               </ul>
             </div>
             <div>
-              <h3 className="t-h3 mb-3 text-accent">Where Shotexa is stronger</h3>
+              <h3 className="t-h3 mb-3 text-accent-ink">Where Shotexa is stronger</h3>
               <ul className="space-y-2 t-body-sm text-ink-2">
                 <li className="flex gap-2"><Check className="size-4 shrink-0 mt-0.5 text-accent" /> Available on Windows, Linux, and ChromeOS via the browser.</li>
                 <li className="flex gap-2"><Check className="size-4 shrink-0 mt-0.5 text-accent" /> Includes image stitching to combine long scrolling content.</li>
@@ -96,6 +98,9 @@ export default function XnapperAlternativePage() {
           <p className="t-body-sm mb-4 text-ink-2">
             Choose Xnapper if your primary goal is speeding up the capture process on a Mac. If you take screenshots constantly and want them automatically formatted and redacted as soon as you press the keyboard shortcut, Xnapper justifies its license fee.
           </p>
+
+          <h2 className="t-h2 mt-12 mb-4">From a screen capture to a shareable image</h2>
+          <p className="t-body-sm text-ink-2">Capture the screen with your usual shortcut, then paste the screenshot into <Link href="/screenshot-beautifier" prefetch={false} className="text-accent-ink underline underline-offset-4">Beautifier to add a frame or padding</Link>. If the capture includes private details, review those areas with Safe Share before sharing.</p>
 
           <h2 className="t-h2 mt-12 mb-6">Relevant Shotexa Tools</h2>
           <div className="grid gap-4 sm:grid-cols-3">

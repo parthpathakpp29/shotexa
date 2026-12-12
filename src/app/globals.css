@@ -1,11 +1,92 @@
 @import "tailwindcss";
 
+/* The UI and Wedding canvas share same-origin WOFF2 URLs.
+ * Browsers request only the CSS font faces that the page uses. */
+@font-face {
+  font-family: "Shotexa Playfair";
+  src: url("/vendor/fonts/v1/PlayfairDisplay-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shotexa Playfair";
+  src: url("/vendor/fonts/v1/PlayfairDisplay-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shotexa Inter";
+  src: url("/vendor/fonts/v1/Inter-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shotexa Inter";
+  src: url("/vendor/fonts/v1/Inter-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shotexa Inter";
+  src: url("/vendor/fonts/v1/Inter-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shotexa Plex Mono";
+  src: url("/vendor/fonts/v1/IBMPlexMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shotexa Plex Mono";
+  src: url("/vendor/fonts/v1/IBMPlexMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Match the release font metrics while the WOFF2 faces load. */
+@font-face {
+  font-family: "Shotexa Playfair Fallback";
+  src: local("Arial");
+  ascent-override: 113.02%;
+  descent-override: 26.22%;
+  line-gap-override: 0%;
+  size-adjust: 95.74%;
+}
+
+@font-face {
+  font-family: "Shotexa Inter Fallback";
+  src: local("Arial");
+  ascent-override: 89.79%;
+  descent-override: 22.36%;
+  line-gap-override: 0%;
+  size-adjust: 107.89%;
+}
+
 /*
  * Shotexa design tokens — single source of truth (docs/design-reference/final/).
  * Warm cream paper, near-black warm ink, burnt-orange accent, thin warm borders.
  * Components use these via Tailwind (`bg-page`, `text-ink-2`, `border-line`, `font-display`…).
  */
 :root {
+  --font-playfair: "Shotexa Playfair", "Shotexa Playfair Fallback";
+  --font-inter: "Shotexa Inter", "Shotexa Inter Fallback";
+  --font-plex-mono: "Shotexa Plex Mono";
+
   /* colour */
   --page: #f8f6f1;
   --surface: #ffffff;
@@ -13,7 +94,7 @@
   --surface-3: #fbf9f5;
   --ink: #1c1714;
   --ink-2: #5e554d;
-  --ink-3: #8a8076;
+  --ink-3: #72685f;
   --line: #e7e0d5;
   --line-strong: #d6ccbe;
   --accent: #c4532b;

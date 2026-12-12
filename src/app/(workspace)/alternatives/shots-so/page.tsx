@@ -1,3 +1,4 @@
+import { PageStructuredData } from "@/components/site/page-structured-data";
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
 import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
@@ -29,6 +30,7 @@ export default function ShotsSoAlternativePage() {
 
   return (
     <>
+      <PageStructuredData path="/alternatives/shots-so" />
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[760px] px-4 py-14 sm:px-6 sm:py-20">
         <SectionHeading 
@@ -77,7 +79,7 @@ export default function ShotsSoAlternativePage() {
               </ul>
             </div>
             <div>
-              <h3 className="t-h3 mb-3 text-accent">Where Shotexa is stronger</h3>
+              <h3 className="t-h3 mb-3 text-accent-ink">Where Shotexa is stronger</h3>
               <ul className="space-y-2 t-body-sm text-ink-2">
                 <li className="flex gap-2"><Check className="size-4 shrink-0 mt-0.5 text-accent" /> Broader screenshot utility work: edit, beautify, redact, OCR, stitch, combine, split, compare, compress, and convert.</li>
                 <li className="flex gap-2"><Check className="size-4 shrink-0 mt-0.5 text-accent" /> Creates PDFs, searchable PDFs, and metadata-cleaned files alongside image edits.</li>
@@ -95,6 +97,9 @@ export default function ShotsSoAlternativePage() {
           <p className="t-body-sm mb-4 text-ink-2">
             Choose Shots.so if your primary goal is creating promotional mockups, animated social posts, or specific hardware-device presentations.
           </p>
+
+          <h2 className="t-h2 mt-12 mb-4">Compare two versions before making a mockup</h2>
+          <p className="t-body-sm text-ink-2">Add the two source images to <Link href="/compare-screenshots" prefetch={false} className="text-accent-ink underline underline-offset-4">Compare to review the before-and-after differences</Link>. Capture at the same dimensions and zoom so you can distinguish real changes from rendering differences.</p>
 
           <h2 className="t-h2 mt-12 mb-6">Relevant Shotexa Tools</h2>
           <div className="grid gap-4 sm:grid-cols-3">

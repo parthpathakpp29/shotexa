@@ -1,3 +1,4 @@
+import { PageStructuredData } from "@/components/site/page-structured-data";
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
 import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
@@ -30,6 +31,7 @@ export default function SnagitAlternativePage() {
 
   return (
     <>
+      <PageStructuredData path="/alternatives/snagit" />
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[760px] px-4 py-14 sm:px-6 sm:py-20">
         <SectionHeading 
@@ -78,7 +80,7 @@ export default function SnagitAlternativePage() {
               </ul>
             </div>
             <div>
-              <h3 className="t-h3 mb-3 text-accent">Where Shotexa is stronger</h3>
+              <h3 className="t-h3 mb-3 text-accent-ink">Where Shotexa is stronger</h3>
               <ul className="space-y-2 t-body-sm text-ink-2">
                 <li className="flex gap-2"><Check className="size-4 shrink-0 mt-0.5 text-accent" /> Runs entirely in the web browser with no installation required.</li>
                 <li className="flex gap-2"><Check className="size-4 shrink-0 mt-0.5 text-accent" /> Free to use instead of requiring a paid annual subscription.</li>
@@ -96,6 +98,9 @@ export default function SnagitAlternativePage() {
           <p className="t-body-sm mb-4 text-ink-2">
             Choose Snagit if you are a technical writer, support agent, or educator who constantly creates detailed visual documentation and needs native capture and screen recording capabilities.
           </p>
+
+          <h2 className="t-h2 mt-12 mb-4">Extract editable text from a screenshot</h2>
+          <p className="t-body-sm text-ink-2">Open a clear capture in <Link href="/screenshot-to-text" prefetch={false} className="text-accent-ink underline underline-offset-4">Screenshot to Text and pick the OCR language</Link>. Review the result for spelling, names and numbers, then copy the corrected text into your document.</p>
 
           <h2 className="t-h2 mt-12 mb-6">Relevant Shotexa Tools</h2>
           <div className="grid gap-4 sm:grid-cols-3">

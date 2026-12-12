@@ -29,7 +29,7 @@ test("text and logo marks can be positioned, undone and exported", async ({ page
   await expect(page.getByTestId("watermark-layer-controls")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await page.getByRole("button", { name: "Redo" }).click();
-  await page.getByLabel("Upload watermark logo").setInputFiles(image("logo.png", 30, 20, [219, 48, 54, 190]));
+  await page.getByLabel("Choose watermark logo").setInputFiles(image("logo.png", 30, 20, [219, 48, 54, 190]));
   await expect(page.getByRole("combobox", { name: "Selected watermark layer" })).toBeVisible();
   await page.getByLabel("Repeat across image").click();
   await page.getByRole("slider", { name: "Watermark opacity" }).focus();

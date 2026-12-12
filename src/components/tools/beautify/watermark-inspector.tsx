@@ -29,7 +29,7 @@ export function WatermarkInspector({ assetId, settings, selectedId, onSelect }: 
     onSelect(layer.id);
     setError(null);
   }
-  async function upload(file: File | undefined) {
+  async function chooseLogo(file: File | undefined) {
     if (!file) return;
     if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { setError("Choose a PNG, JPG, or WebP logo."); return; }
     try {
@@ -42,7 +42,7 @@ export function WatermarkInspector({ assetId, settings, selectedId, onSelect }: 
     <p className="t-body-sm text-ink-3">Optional marks, always free. Drag a selected mark on the canvas, or use the precise controls below.</p>
     <div className="grid grid-cols-2 gap-2">
       <Button variant="secondary" size="sm" onClick={() => add("text")} data-testid="watermark-add-text">Add text</Button>
-      <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-sm border border-line bg-surface px-3 text-sm font-medium text-ink hover:border-accent">Upload logo<input className="sr-only" aria-label="Upload watermark logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ""; }} /></label>
+      <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-sm border border-line bg-surface px-3 text-sm font-medium text-ink hover:border-accent">Choose logo<input className="sr-only" aria-label="Choose watermark logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { void chooseLogo(event.target.files?.[0]); event.target.value = ""; }} /></label>
     </div>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {layers.length === 0 ? <p className="rounded-md border border-dashed border-line p-3 text-sm text-ink-3">No watermark. Exports stay clean until you add one.</p> : <>

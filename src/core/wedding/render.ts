@@ -12,16 +12,16 @@ let modernFontLoad:Promise<void>|undefined;
 let premiumFontLoad: Promise<void> | undefined;
 export async function loadWeddingFonts(premium=false,modern=false): Promise<void> {
   if (!fontLoad) fontLoad = Promise.all([
-    new FontFace("WeddingSerif", 'url("/vendor/wedding/PlayfairDisplay-Medium.ttf")', { weight: "500" }).load(),
-    new FontFace("WeddingHindi", 'url("/vendor/pdf/Hind-Regular.ttf")').load(),
+    new FontFace("WeddingSerif", 'url("/vendor/fonts/v1/PlayfairDisplay-Medium.woff2")', { weight: "500" }).load(),
+    new FontFace("WeddingHindi", 'url("/vendor/fonts/v1/Hind-Regular.woff2")').load(),
   ]).then(fonts => { for (const font of fonts) document.fonts.add(font); }).catch(error => { fontLoad = undefined; throw error; });
   await fontLoad;
   if(premium) {
-    premiumFontLoad ??= Promise.all([new FontFace("WeddingItalic", 'url("/vendor/wedding/PlayfairDisplay-Italic.ttf")', {style:"italic",weight:"400"}).load(),new FontFace("WeddingSans",'url("/vendor/wedding/Inter-Regular.ttf")').load()]).then(fonts=>{for(const font of fonts)document.fonts.add(font);}).catch(error=>{premiumFontLoad=undefined;throw error;});
+    premiumFontLoad ??= Promise.all([new FontFace("WeddingItalic", 'url("/vendor/fonts/v1/PlayfairDisplay-Italic.woff2")', {style:"italic",weight:"400"}).load(),new FontFace("WeddingSans",'url("/vendor/fonts/v1/Inter-Regular.woff2")').load()]).then(fonts=>{for(const font of fonts)document.fonts.add(font);}).catch(error=>{premiumFontLoad=undefined;throw error;});
     await premiumFontLoad;
   }
   if(modern){
-    modernFontLoad ??= Promise.all([new FontFace("WeddingDisplay",'url("/vendor/wedding/Anton-Regular.ttf")').load(),new FontFace("WeddingBold",'url("/vendor/wedding/Inter-SemiBold.ttf")',{weight:"600"}).load()]).then(fonts=>{for(const font of fonts)document.fonts.add(font);}).catch(error=>{modernFontLoad=undefined;throw error;});
+    modernFontLoad ??= Promise.all([new FontFace("WeddingDisplay",'url("/vendor/fonts/v1/Anton-Regular.woff2")').load(),new FontFace("WeddingBold",'url("/vendor/fonts/v1/Inter-SemiBold.woff2")',{weight:"600"}).load()]).then(fonts=>{for(const font of fonts)document.fonts.add(font);}).catch(error=>{modernFontLoad=undefined;throw error;});
     await modernFontLoad;
   }
 }

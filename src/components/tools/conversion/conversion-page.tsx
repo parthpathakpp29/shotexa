@@ -1,3 +1,4 @@
+import { PageStructuredData } from "@/components/site/page-structured-data";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -11,6 +12,7 @@ export function ConversionPage({ tool, variant }: { tool: "pdf-to-jpg" | "svg-to
   const t = TOOLS[tool];
   const conversion = variant ? FORMAT_CONVERSIONS[variant] : null;
   return <>
+    <PageStructuredData path={conversion ? "/" + conversion.id : t.route} />
     <SiteHeader />
     <main>
       <section className="mx-auto max-w-[1100px] px-4 pb-14 pt-10 sm:px-6 sm:pt-16">

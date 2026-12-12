@@ -1,3 +1,4 @@
+import { PageStructuredData } from "@/components/site/page-structured-data";
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
 import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
@@ -22,7 +23,7 @@ const TABLE_DATA = [
 
 const FAQ = [
   { q: "Does Shotexa put a watermark on my screenshots?", a: "Shotexa adds no mandatory watermark. You can optionally add your own text or logo with Watermark Stamp Pro." },
-  { q: "Can I export high-resolution mockups for free?", a: "Yes. Shotexa uses the original resolution of your uploaded screenshot to generate the beautified result, ensuring crisp exports without requiring a premium upgrade." },
+  { q: "Can I export high-resolution mockups for free?", a: "Yes. Shotexa uses the original resolution of the screenshot you choose to generate the beautified result, ensuring crisp exports without requiring a premium upgrade." },
   { q: "Does Shotexa have 3D tilt effects like Pika?", a: "Yes. Shotexa has perspective presets and adjustable X, Y and Z rotation for static exports. Its motion presets are preview-only; it does not export video or GIF." },
 ];
 
@@ -31,6 +32,7 @@ export default function PikaAlternativePage() {
 
   return (
     <>
+      <PageStructuredData path="/alternatives/pika" />
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[760px] px-4 py-14 sm:px-6 sm:py-20">
         <SectionHeading 
@@ -79,7 +81,7 @@ export default function PikaAlternativePage() {
               </ul>
             </div>
             <div>
-              <h3 className="t-h3 mb-3 text-accent">Where Shotexa is stronger</h3>
+              <h3 className="t-h3 mb-3 text-accent-ink">Where Shotexa is stronger</h3>
               <ul className="space-y-2 t-body-sm text-ink-2">
                 <li className="flex gap-2"><Check className="size-4 shrink-0 mt-0.5 text-accent" /> No watermarks on exports.</li>
                 <li className="flex gap-2"><Check className="size-4 shrink-0 mt-0.5 text-accent" /> Offers broader utility, including image stitching, OCR, and redaction.</li>
@@ -97,6 +99,9 @@ export default function PikaAlternativePage() {
           <p className="t-body-sm mb-4 text-ink-2">
             Choose Pika if you are actively designing marketing assets and need capture integrations, shared team presets, or dedicated templates for code blocks and social media.
           </p>
+
+          <h2 className="t-h2 mt-12 mb-4">Pick a background from your screenshot</h2>
+          <p className="t-body-sm text-ink-2">Open <Link href="/screenshot-beautifier" prefetch={false} className="text-accent-ink underline underline-offset-4">Beautifier and choose Use screenshot colours</Link> to sample a gradient from the image. Check that the screenshot still stands out against the background and adjust the base or edge color before exporting.</p>
 
           <h2 className="t-h2 mt-12 mb-6">Relevant Shotexa Tools</h2>
           <div className="grid gap-4 sm:grid-cols-3">

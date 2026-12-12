@@ -26,6 +26,9 @@ export function ToolEducation({ tool }: { tool: ToolId }) {
             <p className="t-micro text-accent-ink">About this tool</p>
             <h2 id="tool-what" className="t-h1 mt-3">{content.whatHeading}</h2>
             <p className="t-body mt-4 text-ink-2">{content.intro}</p>
+            {content.nextStep && <p className="t-body-sm mt-3 text-ink-2">
+              {content.nextStep.before}<Link href={content.nextStep.href} prefetch={false} className="text-accent-ink underline underline-offset-4">{content.nextStep.label}</Link>{content.nextStep.after}
+            </p>}
           </div>
           <aside aria-label={`${t.name} at a glance`} className="rounded-xl border border-line bg-surface p-5 shadow-xs sm:p-6">
             <h3 className="t-micro text-ink-3">Exports</h3>

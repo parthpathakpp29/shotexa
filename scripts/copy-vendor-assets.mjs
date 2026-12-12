@@ -57,6 +57,21 @@ const faceDir = "vendor/privacy/yunet-2023mar";
 copyLocal("src/assets/models/privacy/face_detection_yunet_2023mar.onnx", faceDir, "face_detection_yunet_2023mar.onnx");
 copyLocal("src/assets/models/privacy/LICENSE.yunet.txt", faceDir, "LICENSE.txt");
 
+// Keep the UI and Wedding canvas on the same versioned font URLs.
+for (const font of [
+  "ui/PlayfairDisplay-Medium",
+  "ui/PlayfairDisplay-Italic",
+  "ui/Inter-Regular",
+  "ui/Inter-Medium",
+  "ui/Inter-SemiBold",
+  "ui/IBMPlexMono-Regular",
+  "ui/IBMPlexMono-Medium",
+  "Hind-Regular",
+  "wedding/Anton-Regular",
+]) {
+  copyLocal("src/assets/fonts/" + font + ".woff2", "vendor/fonts/v1", font.split("/").at(-1) + ".woff2");
+}
+
 copyLocal("src/assets/fonts/ui/PlayfairDisplay-Medium.ttf", "vendor/wedding", "PlayfairDisplay-Medium.ttf");
 copyLocal("src/assets/fonts/ui/PlayfairDisplay-Italic.ttf", "vendor/wedding", "PlayfairDisplay-Italic.ttf");
 copyLocal("src/assets/fonts/ui/Inter-Regular.ttf", "vendor/wedding", "Inter-Regular.ttf");

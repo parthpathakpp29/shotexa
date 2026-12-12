@@ -72,12 +72,12 @@ export function SiteFooter() {
               </div>
             ))}
           </dl>
-          <p className="t-mono mt-3 text-[11px] text-white/40">Ctrl on Windows and Linux</p>
+          <p className="t-mono mt-3 text-[11px] text-white/55">Ctrl on Windows and Linux</p>
         </div>
       </div>
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-6 sm:px-6">
-        <p className="t-mono text-[12px] text-white/45">© {new Date().getFullYear()} Shotexa. Your screenshots are processed in your browser.</p>
-        <p className="t-mono flex items-center gap-2 text-[12px] text-white/45">
+        <p className="t-mono text-[12px] text-white/55">© {new Date().getFullYear()} Shotexa. Your screenshots are processed in your browser.</p>
+        <p className="t-mono flex items-center gap-2 text-[12px] text-white/55">
           <span aria-hidden className="size-1.5 rounded-full bg-accent" />
           Local browser engine
         </p>
