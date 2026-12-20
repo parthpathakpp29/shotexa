@@ -5,7 +5,7 @@ import { PNG } from "pngjs";
 import { PDFDocument } from "pdf-lib";
 async function ready(page:Page){await expect(page.getByRole("button",{name:/^Download (PNG|JPG|PDF)$/})).toBeEnabled({timeout:30000});}
 for(const config of WEDDING_PAGES)test(config.h1+" remains usable across phone, tablet and desktop widths",async({page})=>{
- await page.goto(config.path);await ready(page);
+ await page.goto(config.path);if(config.deferEditor)await page.getByRole("button",{name:"Open editor",exact:true}).click();await ready(page);
  await expect(page.locator('header').first().getByRole('button',{name:/Choose screenshots/})).toHaveCount(0);
  await expect(page.locator('header').first().getByRole('link',{name:'Choose screenshots',exact:true})).toHaveCount(0);
  await expect(page.getByText('Names and event details are sample wording.',{exact:false})).toBeVisible();
@@ -16,7 +16,7 @@ for(const width of [320,1440])test('preview dialog, filtering and retained detai
  await page.setViewportSize({width,height:900});await page.goto('/wedding-invitation-maker');await ready(page);
  await page.getByRole('textbox',{name:'First name',exact:true}).fill('Our own name');
  await page.getByRole('combobox',{name:'Filter designs by occasion',exact:true}).selectOption('Mehndi');
- const cards=page.locator('#wedding-gallery figure');await expect(cards).toHaveCount(4);
+ const cards=page.locator('#wedding-gallery figure');await expect(cards).toHaveCount(8);
  const opener=page.getByRole('link',{name:'Preview Rangrez',exact:true});await opener.click();
  const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();await expect(dialog.getByRole('heading',{name:'Rangrez',exact:true})).toBeVisible();await expect(dialog.getByRole('button',{name:'Close preview',exact:true})).toBeFocused();
  for(let i=0;i<7;i++){await page.keyboard.press('Tab');expect(await dialog.evaluate(el=>el.contains(document.activeElement))).toBe(true);}
@@ -24,7 +24,7 @@ for(const width of [320,1440])test('preview dialog, filtering and retained detai
  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(opener).toBeFocused();
  await opener.click();await dialog.getByRole('button',{name:'Use This Design',exact:false}).click();await expect(dialog).toHaveCount(0);await ready(page);
  await expect(page.locator('#wedding-editor')).toBeFocused();await expect(page.getByTestId('wedding-preview')).toHaveAttribute('data-template-id','rangrez');await expect(page.getByRole('textbox',{name:'First name',exact:true})).toHaveValue('Our own name');
- await page.getByRole('combobox',{name:'Filter designs by occasion',exact:true}).selectOption('all');await expect(cards).toHaveCount(28);await expect(page.locator('#wedding-gallery figure[data-selected="true"]')).toHaveAttribute('data-template-id','rangrez');
+ await page.getByRole('combobox',{name:'Filter designs by occasion',exact:true}).selectOption('all');await expect(cards).toHaveCount(60);await expect(page.locator('#wedding-gallery figure[data-selected="true"]')).toHaveAttribute('data-template-id','rangrez');
 });
 test('selector arrows, keyboard selection and actionable overflow feedback',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/wedding-invitation-maker');await ready(page);

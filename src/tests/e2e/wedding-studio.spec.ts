@@ -5,6 +5,7 @@ import { PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib"
 import { PNG } from "pngjs";
 import { WEDDING_PAGES } from "../../config/wedding";
 import { WEDDING_TEMPLATES } from "../../core/wedding/catalog";
+import { weddingPreviewLink } from "../../core/wedding/discovery";
 
 const capture=process.env.CAPTURE_WEDDING==="1";
 const evidence=process.env.WEDDING_EVIDENCE_DIR??"docs/wedding-studio/evidence";
@@ -19,13 +20,15 @@ test.beforeEach(async({page})=>{
  await page.addInitScript(()=>localStorage.setItem("shotexa.analytics-consent.v1","rejected"));
 });
 
-test("all four SEO pages preselect correctly and serve crawlable original previews",async({page,request})=>{
+test("all ten Wedding pages preselect correctly and serve crawlable previews",async({page,request})=>{
  const titles=new Set<string>();
  for(const config of WEDDING_PAGES) {
   const response=await request.get(config.path); expect(response.ok()).toBe(true);
   const html=await response.text();
-  expect(html).toContain(config.h1); expect(html).toContain("/wedding/templates/"); expect(html).toContain(config.faqs[0].q);
-  await page.goto(config.path); await ready(page);
+  expect(html).toContain(config.h1); expect(html).toContain("/wedding/previews/"); expect(html).toContain(config.faqs[0].q);
+  await page.goto(config.path);
+  if (config.deferEditor) await page.getByRole("button", { name: "Open editor", exact: true }).click();
+  await ready(page);
   await expect(page.locator("h1")).toHaveText(config.h1);
   await expect(page.getByLabel("Occasion",{exact:true})).toHaveValue(config.occasion);
   expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(new RegExp(config.path+"$"));
@@ -34,9 +37,9 @@ test("all four SEO pages preselect correctly and serve crawlable original previe
  }
  await page.setViewportSize({width:1024,height:768});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- expect(titles.size).toBe(4);
+ expect(titles.size).toBe(10);
  const sitemap=await request.get("/sitemap.xml"); for(const config of WEDDING_PAGES) expect(await sitemap.text()).toContain(config.path);
- for(const t of WEDDING_TEMPLATES) { const asset=await request.get("/wedding/templates/"+t.id+".svg"); expect(asset.ok()).toBe(true); expect(await asset.text()).toContain("<svg"); }
+ for(const t of WEDDING_TEMPLATES) { const asset=await request.get(weddingPreviewLink(t.id)); expect(asset.ok()).toBe(true); expect(asset.headers()["content-type"]).toContain(t.edition ? "image/webp" : "image/svg+xml"); }
 });
 
 test("Hindi and English downloads retain pixels, JPG encoding and exact PDF print dimensions",async({page,browserName})=>{
@@ -124,5 +127,47 @@ test("A4 and A3 PDFs have actual-size page boxes and bounded image dimensions",a
   expect(images.some(([,object])=>object instanceof PDFRawStream && object.dict.get(PDFName.of("Width"))?.toString()===String(width) && object.dict.get(PDFName.of("Height"))?.toString()===String(height))).toBe(true);
   if(browserName==="chromium") save("welcome-"+size+".pdf",bytes);
  }
+});
+
+
+test("a five-event bilingual itinerary preserves order and exports on mobile", async ({ page }) => {
+ const sends:string[] = [];
+ page.on("request", request => {
+   if (!["GET", "HEAD"].includes(request.method())) sends.push(request.url());
+ });
+ await page.setViewportSize({ width: 390, height: 844 });
+ await page.goto("/wedding-itinerary-maker");
+ await expect(page.getByTestId("wedding-preview")).toHaveCount(0);
+ await page.getByRole("button", { name: "Use The Wedding Weekend template", exact: true }).click();
+ await ready(page);
+ await page.getByLabel("Date language").selectOption("hi");
+ await page.getByRole("button", { name: "Use Hindi sample wording", exact: true }).click();
+ const add = page.getByRole("button", { name: "Add event", exact: true });
+ await add.click();
+ await expect(add).toBeDisabled();
+ await page.getByLabel("Event 5 name", { exact: true }).fill("परिवारों का स्वागत · Family welcome");
+ await page.getByLabel("Event 5 date", { exact: true }).fill("2027-10-08");
+ await page.getByLabel("Event 5 time", { exact: true }).fill("शाम ७:३० बजे · Dinner follows");
+ const venue = "The Lakeside Pavilion, East Gate of Chand Bagh Palace, opposite the Heritage Courtyard";
+ await page.getByLabel("Event 5 venue", { exact: true }).fill(venue);
+ await page.getByRole("button", { name: "Move Event 5 up", exact: true }).click();
+ await expect(page.getByLabel("Event 4 venue", { exact: true })).toHaveValue(venue);
+ await page.getByLabel("Occasion", { exact: true }).selectOption("Wedding");
+ await ready(page);
+ await page.getByLabel("Occasion", { exact: true }).selectOption("Wedding Itinerary");
+ await ready(page);
+ await expect(page.getByLabel("Event 4 name", { exact: true })).toHaveValue("परिवारों का स्वागत · Family welcome");
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+ const png = PNG.sync.read(await download(page, "png"));
+ expect([png.width, png.height]).toEqual([1500, 2100]);
+ expect((await download(page, "jpg")).subarray(0, 3)).toEqual(Buffer.from([255, 216, 255]));
+ const pdf = await PDFDocument.load(await download(page, "pdf"));
+ expect(pdf.getPageCount()).toBe(1);
+ expect(pdf.getPage(0).getWidth()).toBeCloseTo(360, 3);
+ expect(pdf.getPage(0).getHeight()).toBeCloseTo(504, 3);
+ await page.getByRole("button", { name: "Remove Event 3", exact: true }).click();
+ await expect(add).toBeEnabled();
+ await expect(page.getByLabel("Event 3 venue", { exact: true })).toHaveValue(venue);
+ expect(sends).toEqual([]);
 });
 

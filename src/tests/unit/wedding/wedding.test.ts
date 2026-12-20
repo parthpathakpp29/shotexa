@@ -1,7 +1,13 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { OCCASIONS, PRINT_SIZES, WEDDING_TEMPLATES, formattedDate, starterDraft } from "@/core/wedding/catalog";
+import { OCCASIONS, PRINT_SIZES, WEDDING_TEMPLATES, formattedDate, selectWeddingTemplate, starterDraft } from "@/core/wedding/catalog";
 import { fitText, wrapText } from "@/core/wedding/text";
+import { WEDDING_EDITION_ONE } from "@/core/wedding/edition-one";
+import { WEDDING_EDITION_TWO } from "@/core/wedding/edition-two";
+import { WEDDING_EDITION_THREE } from "@/core/wedding/edition-three";
+import { MAX_ITINERARY_EVENTS, addItineraryEvent, moveItineraryEvent } from "@/core/wedding/itinerary";
+import { CHRISTMAS_TEMPLATES, NEW_YEAR_TEMPLATES } from "@/core/design-studio/templates";
+import { weddingPreviewLink } from "@/core/wedding/discovery";
 import { WEDDING_PAGES } from "@/config/wedding";
 import { acceptsScreenshotInput, sitemapPaths, staticMetadata } from "@/config/routes";
 const measure = (text: string,size: number) => Array.from(new Intl.Segmenter("hi",{granularity:"grapheme"}).segment(text)).length * size * .55;
@@ -37,11 +43,33 @@ describe("Wedding Studio text safety",() => {
  });
 });
 describe("Wedding Studio release contracts",() => {
- it("ships 28 unique templates across all requested occasions",() => {
-   expect(WEDDING_TEMPLATES).toHaveLength(28);
-   expect(new Set(WEDDING_TEMPLATES.map(t=>t.id)).size).toBe(28);
+ it("ships 60 unique templates across all requested occasions",() => {
+   expect(WEDDING_TEMPLATES).toHaveLength(60);
+   expect(WEDDING_EDITION_ONE.reduce<Record<string, number>>((counts, template) => {
+     counts[template.occasion] = (counts[template.occasion] ?? 0) + 1;
+     return counts;
+   }, {})).toEqual({ Wedding: 6, Haldi: 4, Mehndi: 4 });
+   expect(WEDDING_EDITION_TWO.map(template => template.occasion)).toEqual([
+     "Sangeet", "Sangeet", "Sangeet",
+     "DJ Night & Cocktail", "DJ Night & Cocktail", "DJ Night & Cocktail",
+     "Reception", "Reception", "Reception", "Reception",
+   ]);
+   expect(WEDDING_EDITION_THREE.map(template => template.occasion)).toEqual([
+     "Engagement & Roka", "Engagement & Roka", "Engagement & Roka", "Save the Date", "Save the Date",
+     "Welcome Board", "Welcome Board", "Wedding Itinerary",
+   ]);
+   expect(new Set([...WEDDING_TEMPLATES, ...CHRISTMAS_TEMPLATES, ...NEW_YEAR_TEMPLATES].map(template => template.id)).size).toBe(72);
+   expect(new Set(WEDDING_TEMPLATES.map(t=>t.id)).size).toBe(60);
    expect(new Set(WEDDING_TEMPLATES.map(t=>t.occasion))).toEqual(new Set(OCCASIONS));
    for(const t of WEDDING_TEMPLATES) {
+     const edition = t.edition;
+     if (edition) {
+       const preview = readFileSync("public" + weddingPreviewLink(t.id));
+       expect(preview.toString("ascii", 8, 12)).toBe("WEBP");
+       if (t.artwork) expect(readFileSync("public" + t.artwork.src).toString("ascii", 8, 12)).toBe("WEBP");
+       if (edition.photo.demo) expect(readFileSync("public" + edition.photo.demo).toString("ascii", 8, 12)).toBe("WEBP");
+       continue;
+     }
      const preview=readFileSync("public/wedding/templates/"+t.id+".svg","utf8");
      expect(preview).toContain("<svg"); expect(preview).not.toMatch(/<script|https?:\/\/(?!www.w3.org)/);
      expect(preview).toContain("Aarya"); if(!t.artwork)expect(preview).toContain(t.paper);else expect(preview).toContain("data:image/webp;base64,");
@@ -49,8 +77,8 @@ describe("Wedding Studio release contracts",() => {
  });
  it("preselects each route, registers unique canonical metadata and preserves screenshot intake boundaries",() => {
    vi.stubEnv("VERCEL_ENV","production"); vi.stubEnv("SHOTEXA_NOINDEX","");
-   expect(new Set(WEDDING_PAGES.map(p=>p.title)).size).toBe(4);
-   expect(new Set(WEDDING_PAGES.map(p=>p.description)).size).toBe(4);
+   expect(new Set(WEDDING_PAGES.map(p=>p.title)).size).toBe(10);
+   expect(new Set(WEDDING_PAGES.map(p=>p.description)).size).toBe(10);
    for(const page of WEDDING_PAGES) {
      expect(sitemapPaths().filter(p=>p===page.path)).toHaveLength(1);
      expect(staticMetadata(page.path).alternates?.canonical).toBe(page.path);
@@ -59,6 +87,19 @@ describe("Wedding Studio release contracts",() => {
      expect(acceptsScreenshotInput(page.path)).toBe(false);
    }
    expect(acceptsScreenshotInput("/screenshot-editor")).toBe(true);
+ });
+ it("adds and reorders itinerary events while retaining them on template changes", () => {
+   const draft=starterDraft("Wedding Itinerary", "hi");
+   const events=addItineraryEvent(draft.itinerary!);
+   expect(events).toHaveLength(MAX_ITINERARY_EVENTS);
+   expect(addItineraryEvent(events)).toBe(events);
+   expect(moveItineraryEvent(events, 0, -1)).toBe(events);
+   const ordered=moveItineraryEvent(events, 1, -1);
+   expect(ordered[0]).toEqual(events[1]);
+   expect(ordered[0].name).toBe("हल्दी समारोह");
+   const invitation=selectWeddingTemplate({ ...draft, itinerary: ordered }, "gulabi-palace");
+   expect(selectWeddingTemplate(invitation, "the-wedding-weekend").itinerary).toEqual(ordered);
+   expect(selectWeddingTemplate(starterDraft("Wedding"), "the-wedding-weekend").itinerary).toHaveLength(4);
  });
  it("keeps Preview pages noindex",()=>{
    vi.stubEnv("VERCEL_ENV","preview");

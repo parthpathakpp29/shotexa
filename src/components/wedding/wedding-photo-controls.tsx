@@ -42,6 +42,7 @@ export function useWeddingPhotoSlots(notify:Dispatch<SetStateAction<string>>){
   const next:WeddingPhotos={};let committed=false;
   try{
    for(const slot of slots){
+    if (!slot.demo) continue;
     const response=await fetch(slot.demo,{signal:controller.signal});if(!response.ok)throw new Error("Demo photo could not be loaded.");
     const blob=await response.blob(),canvas=await weddingPhoto(new File([blob],slot.id+"-demo.webp",{type:"image/webp"}));
     next[slot.id]={canvas,crop:{...(slot.demoCrop??DEFAULT_PHOTO_CROP)},name:"Optional demo photo"};
@@ -58,28 +59,32 @@ export function useWeddingPhotoSlots(notify:Dispatch<SetStateAction<string>>){
  }
  return {photos,busy,error,replace,remove,crop,reset,samples};
 }
-export function WeddingPhotoSlotControls({slots,controls,disabled}:{slots:PhotoSlot[];controls:ReturnType<typeof useWeddingPhotoSlots>;disabled:boolean}){
+export function WeddingPhotoSlotControls({slots,controls,disabled,hideEmptyFrames=false}:{slots:PhotoSlot[];controls:ReturnType<typeof useWeddingPhotoSlots>;disabled:boolean;hideEmptyFrames?:boolean}){
  return <fieldset disabled={disabled||controls.busy}>
-  <legend>Your photographs</legend>
+  <legend>{slots.every(slot => slot.role === "logo") ? "Your business logo" : "Your photographs"}</legend>
   <p className={styles.hint}>Each slot is independent. Photos stay in this tab. PNG, JPG or WebP · up to 20 MB / 20 MP each.</p>
-  <button type="button" className={styles.textButton} onClick={()=>void controls.samples(slots)}>Use optional demo photos</button>
-  <p className={styles.hint}>Demo photos replace the photos in this design. Every frame can be replaced with your own image.</p>
+  {slots.some(slot => slot.demo) && <>
+    <button type="button" className={styles.textButton} onClick={()=>void controls.samples(slots)}>Use optional demo photos</button>
+    <p className={styles.hint}>Demo photos replace the photos in this design. Every frame can be replaced with your own image.</p>
+  </>}
   {controls.error&&!controls.error.id&&<p className={styles.fieldError}>{controls.error.message}</p>}
   {slots.map(slot=>{
    const asset=controls.photos[slot.id];
    return <section key={slot.id} className={styles.photoSlot} aria-label={slot.label+" controls"}>
     <h3>{slot.label}</h3>
-    <label className={styles.field}>{asset?"Replace photo":"Choose photo"}<input aria-label={slot.label} aria-invalid={controls.error?.id===slot.id||undefined} aria-describedby={controls.error?.id===slot.id?"wedding-photo-"+slot.id+"-error":undefined} type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file)void controls.replace(slot.id,file);}} /></label>
+    <label className={styles.field}>{asset ? (slot.role === "logo" ? "Replace logo" : "Replace photo") : (slot.role === "logo" ? "Choose logo" : "Choose photo")}<input aria-label={slot.label} aria-invalid={controls.error?.id===slot.id||undefined} aria-describedby={controls.error?.id===slot.id?"wedding-photo-"+slot.id+"-error":undefined} type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file)void controls.replace(slot.id,file);}} /></label>
     {controls.error?.id===slot.id&&<p id={"wedding-photo-"+slot.id+"-error"} className={styles.fieldError}>{controls.error.message}</p>}
     {slot.monochrome&&<p className={styles.hint}>This slot renders in black and white; your source photo is preserved.</p>}
     {asset ? <>
      <p className={styles.hint}>{asset.name}</p>
+     {slot.fit !== "contain" && <>
      <label className={styles.field}>Zoom · {asset.crop.zoom.toFixed(2)}×<input aria-label={slot.label+" zoom"} type="range" min="1" max="3" step=".05" value={asset.crop.zoom} onChange={event=>controls.crop(slot.id,"zoom",Number(event.target.value))} /></label>
      <label className={styles.field}>Left / right · {Math.round(asset.crop.x)}%<input aria-label={slot.label+" horizontal position"} type="range" min="0" max="100" step="1" value={asset.crop.x} onChange={event=>controls.crop(slot.id,"x",Number(event.target.value))} /></label>
      <label className={styles.field}>Up / down · {Math.round(asset.crop.y)}%<input aria-label={slot.label+" vertical position"} type="range" min="0" max="100" step="1" value={asset.crop.y} onChange={event=>controls.crop(slot.id,"y",Number(event.target.value))} /></label>
      <p className={styles.hint}>Zoom creates room to move the crop. Rounded corners and frame angles follow the design.</p>
-     <div className={styles.photoActions}><button type="button" className={styles.textButton} onClick={()=>controls.reset(slot.id)}>Reset {slot.label.toLowerCase()} crop</button><button type="button" className={styles.textButton} onClick={()=>controls.remove(slot.id)}>Remove {slot.label.toLowerCase()}</button></div>
-    </> : <p className={styles.hint}>Empty photo frame. Choose a local image to fill it.</p>}
+     </>}
+     <div className={styles.photoActions}>{slot.fit !== "contain" && <button type="button" className={styles.textButton} onClick={()=>controls.reset(slot.id)}>Reset {slot.label.toLowerCase()} crop</button>}<button type="button" className={styles.textButton} onClick={()=>controls.remove(slot.id)}>Remove {slot.label.toLowerCase()}</button></div>
+    </> : <p className={styles.hint}>{slot.role === "logo" ? "Optional. A transparent PNG keeps its original background." : hideEmptyFrames ? "Optional. Choose a local image to add it to the design." : "Empty photo frame. Choose a local image to fill it."}</p>}
    </section>;
   })}
  </fieldset>;

@@ -42,7 +42,15 @@ describe("IndexNow ownership", () => {
 it("dates the reviewed editorial changes and omits unverified dates", () => {
   const entries = sitemap();
   expect(entries.length).toBe(sitemapPaths().length);
-  expect(entries.filter((entry) => entry.lastModified)).toHaveLength(18);
+  expect(entries.filter((entry) => entry.lastModified)).toHaveLength(27);
+  for (const path of ["/design-studio", "/wedding-invitation-maker", "/mehndi-invitation-maker",
+    "/sangeet-invitation-maker", "/cocktail-invitation-maker", "/reception-invitation-maker",
+    "/engagement-invitation-maker", "/save-the-date-maker", "/wedding-itinerary-maker", "/wedding-welcome-poster-maker"]) {
+    expect(entries.find(entry => entry.url.endsWith(path))?.lastModified).toBe("2026-12-19");
+  }
+  for (const path of ["/christmas-card-maker", "/new-year-card-maker"]) {
+    expect(entries.find(entry => entry.url.endsWith(path))?.lastModified).toBe("2026-12-16");
+  }
   expect(entries.find((entry) => entry.url.endsWith("/compress-screenshot"))?.lastModified).toBe("2026-12-11");
   expect(entries.find((entry) => entry.url.endsWith("/blur-screenshot"))?.lastModified).toBeUndefined();
 });

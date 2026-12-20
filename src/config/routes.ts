@@ -6,6 +6,7 @@
 import type { Metadata } from "next";
 import { isIndexable, SITE, SOCIAL_IMAGE } from "./site";
 import { WEDDING_PAGES } from "./wedding";
+import { STUDIO_PAGES } from "./design-studio";
 import { FORMAT_CONVERSION_LIST } from "./format-conversions";
 import { TOOL_LIST, TOOLS, toolByRoute, type ToolId } from "./tools";
 
@@ -18,6 +19,7 @@ export interface StaticRoute {
 
 export const STATIC_ROUTES: StaticRoute[] = [
   ...WEDDING_PAGES.map(page => ({ path: page.path, title: page.title, description: page.description, indexable: true })),
+  ...STUDIO_PAGES.map(page => ({ path: page.path, title: page.title, description: page.description, indexable: true })),
   { path: "/", title: "Shotexa – Free Private Screenshot Tools Online", description: "Stitch screenshots, hide sensitive information, extract text and create PDFs directly in your browser. Files stay on your device.", indexable: true },
   { path: "/tools", title: "All Screenshot Tools | Shotexa", description: "Every Shotexa screenshot tool — stitch, redact, extract text, PDF and more, all processed locally in your browser.", indexable: true },
   { path: "/workflows", title: "Screenshot Workflows & Recipes | Shotexa", description: "Connect Shotexa tools into local screenshot workflows for safe sharing, product assets, bug reports, documentation and web-ready exports.", indexable: true },
@@ -43,12 +45,15 @@ const robotsFor = (indexable: boolean): Metadata["robots"] => (indexable && isIn
 
 function socialMetadata(path: string, title: string, description: string): Metadata {
   const wedding = WEDDING_PAGES.find((page) => page.path === path);
+  const studio = STUDIO_PAGES.find(page => page.path === path);
   const image = wedding
     ? { ...SOCIAL_IMAGE, url: "/wedding/social" + wedding.path + ".jpg", alt: wedding.socialAlt, type: "image/jpeg" }
-    : SOCIAL_IMAGE;
+    : studio
+      ? { ...SOCIAL_IMAGE, url: "/design-studio/social" + studio.path + ".jpg", alt: studio.socialAlt, type: "image/jpeg" }
+      : SOCIAL_IMAGE;
   return {
     openGraph: { type: "website", siteName: SITE.name, locale: "en_US", title, description, url: path, images: [image] },
-    ...(wedding && { twitter: { card: "summary_large_image", title, description, images: [image] } }),
+    ...((wedding || studio) && { twitter: { card: "summary_large_image", title, description, images: [image] } }),
   };
 }
 

@@ -4,12 +4,23 @@ import { premiumLayout } from "./premium";
 import { modernBackgroundSvg,modernLayout } from "./modern";
 import { drawPhotoSlot,type WeddingPhotos } from "./photos";
 import { drawWeddingLayers } from "./layers";
-import { formattedDate, PRINT_SIZES, templateById, type PrintSize, type WeddingDraft } from "./catalog";
+import { drawItineraryRows } from "./itinerary-render";
+import { formattedDate, PRINT_SIZES, templateById, type WeddingDraft } from "./catalog";
 import { readImageSize } from "@/core/image/image-size";
+import type { StudioTemplate } from "@/core/design-studio/templates";
+
+export const DESIGN_SIZES = {
+  ...PRINT_SIZES,
+  feed: { label: "Instagram portrait · 4:5", width: 1080, height: 1350, mm: [91.44, 114.3], ppi: 300 },
+  story: { label: "WhatsApp Status / Instagram Story · 9:16", width: 1080, height: 1920, mm: [91.44, 162.56], ppi: 300 },
+  square: { label: "WhatsApp / Instagram square · 1:1", width: 1080, height: 1080, mm: [91.44, 91.44], ppi: 300 },
+} as const;
+export type DesignSize = keyof typeof DESIGN_SIZES;
 
 let fontLoad: Promise<void> | undefined;
 let modernFontLoad:Promise<void>|undefined;
 let premiumFontLoad: Promise<void> | undefined;
+let monoFontLoad: Promise<void> | undefined;
 export async function loadWeddingFonts(premium=false,modern=false): Promise<void> {
   if (!fontLoad) fontLoad = Promise.all([
     new FontFace("WeddingSerif", 'url("/vendor/fonts/v1/PlayfairDisplay-Medium.woff2")', { weight: "500" }).load(),
@@ -38,6 +49,7 @@ const artworkCache=new Map<string,Promise<HTMLImageElement>>();
 function premiumArtwork(src:string):Promise<HTMLImageElement> {
  let image=artworkCache.get(src);
  if(!image){ image=new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Decorative artwork could not be loaded. Please retry."));img.src=src;}).catch(error=>{artworkCache.delete(src);throw error;});artworkCache.set(src,image); }
+ if (artworkCache.size > 6) artworkCache.delete(artworkCache.keys().next().value!);
  return image;
 }
 function drawPhoto(ctx:CanvasRenderingContext2D,photo:HTMLCanvasElement,x:number,y:number,radius:number,accent:string) {
@@ -46,13 +58,81 @@ function drawPhoto(ctx:CanvasRenderingContext2D,photo:HTMLCanvasElement,x:number
  ctx.beginPath();ctx.arc(x,y,radius+4,0,Math.PI*2);ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();
 }
 export interface WeddingRender { canvas: HTMLCanvasElement; overflow: string[] }
-export async function renderWedding(draft: WeddingDraft, width: number, height: number, photo?: HTMLCanvasElement,photos:WeddingPhotos={}): Promise<WeddingRender> {
+export async function renderWedding(draft: WeddingDraft, width: number, height: number, photo?: HTMLCanvasElement,photos:WeddingPhotos={}, studio?:StudioTemplate): Promise<WeddingRender> {
   const template=templateById(draft.templateId);
-  await loadWeddingFonts(template.premium,template.modern);
+  const edition = studio ? undefined : template.edition;
+  const layers = studio?.layers ?? edition?.layers;
+  const usesFont = (style: NonNullable<typeof layers>[number]["style"]) =>
+    layers?.some(layer => layer.style === style) || edition?.noPhotoLayers?.some(layer => layer.style === style);
+  await loadWeddingFonts(studio ? true : template.premium, template.modern || usesFont("bold") || usesFont("display"));
+  if (usesFont("mono")) {
+    monoFontLoad ??= new FontFace("WeddingMono", 'url("/vendor/fonts/v1/IBMPlexMono-Regular.woff2")').load()
+      .then(font => { document.fonts.add(font); }).catch(error => { monoFontLoad = undefined; throw error; });
+    await monoFontLoad;
+  }
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
   const ctx = canvas.getContext("2d");
   if (!ctx) { releaseCanvas(canvas); throw new Error("Your browser could not create a drawing canvas."); }
   try {
+    if (edition) {
+      const scale = Math.min(width / 1000, height / 1400);
+      const asset = photos[edition.photo.id];
+      ctx.fillStyle = draft.paper;
+      ctx.fillRect(0, 0, width, height);
+      ctx.translate((width - 1000 * scale) / 2, (height - 1400 * scale) / 2);
+      ctx.scale(scale, scale);
+      if (template.artwork) ctx.drawImage(await premiumArtwork(template.artwork.src), 0, 0, 1000, 1400);
+      if (asset) {
+        drawPhotoSlot(ctx, edition.photo, asset, draft.paper, draft.ink);
+        if (edition.photo.radius) {
+          const { x, y, width, height, radius } = edition.photo;
+          ctx.beginPath();
+          ctx.roundRect(x, y, width, height, radius);
+          ctx.strokeStyle = draft.accent;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+      }
+      const rules = !asset && edition.noPhotoRules ? edition.noPhotoRules : edition.rules;
+      ctx.strokeStyle = draft.accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (const rule of rules) {
+        ctx.moveTo(rule.x, rule.y);
+        ctx.lineTo(rule.x + (rule.vertical ? 0 : rule.length), rule.y + (rule.vertical ? rule.length : 0));
+      }
+      ctx.stroke();
+      const overflow = drawWeddingLayers(ctx, draft, !asset && edition.noPhotoLayers ? edition.noPhotoLayers : edition.layers);
+      if (edition.itinerary) overflow.push(...drawItineraryRows(ctx, draft));
+      return { canvas, overflow };
+    }
+    if (studio) {
+      const { studioArtwork } = await import("@/core/design-studio/art");
+      const scale = Math.min(width / 1000, height / 1400);
+      const hasPhoto = studio.photos?.some(slot => photos[slot.id]) ?? false;
+      ctx.fillStyle = draft.paper;
+      ctx.fillRect(0, 0, width, height);
+      ctx.translate((width - 1000 * scale) / 2, (height - 1400 * scale) / 2);
+      ctx.scale(scale, scale);
+      if (studio.illustration?.placement === "full-bleed") {
+        const image = await premiumArtwork(studio.illustration.src);
+        ctx.drawImage(image, 0, 0, 1000, 1400);
+      } else if (studio.illustration) {
+        const image = await premiumArtwork(studio.illustration.src);
+        const artWidth = 626 * image.width / image.height;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(86, 532, 828, 626, 2);
+        ctx.clip();
+        ctx.drawImage(image, (1000 - artWidth) / 2, 532, artWidth, 626);
+        ctx.restore();
+      }
+      ctx.drawImage(await artworkImage(studioArtwork(studio.id, draft, hasPhoto)), 0, 0, 1000, 1400);
+      for (const slot of studio.photos ?? []) {
+        if (photos[slot.id]) drawPhotoSlot(ctx, slot, photos[slot.id], draft.paper, draft.ink);
+      }
+      return {canvas,overflow:drawWeddingLayers(ctx,draft,!hasPhoto && studio.fallbackLayers ? studio.fallbackLayers : studio.layers)};
+    }
     if(template.modern){
       ctx.drawImage(await artworkImage(modernBackgroundSvg(template.id,draft)),0,0,width,height);
       ctx.scale(width/1000,height/1400);
@@ -132,9 +212,9 @@ export async function weddingPhoto(file: File): Promise<HTMLCanvasElement> {
     return canvas;
   } finally { bitmap.close(); }
 }
-export async function exportWedding(draft: WeddingDraft, size: PrintSize, format: "png" | "jpg" | "pdf", photo?: HTMLCanvasElement,photos:WeddingPhotos={}): Promise<Blob> {
-  const dimensions = PRINT_SIZES[size];
-  const { canvas, overflow } = await renderWedding(draft, dimensions.width, dimensions.height, photo,photos);
+export async function exportWedding(draft: WeddingDraft, size: DesignSize, format: "png" | "jpg" | "pdf", photo?: HTMLCanvasElement,photos:WeddingPhotos={}, studio?:StudioTemplate): Promise<Blob> {
+  const dimensions = DESIGN_SIZES[size];
+  const { canvas, overflow } = await renderWedding(draft, dimensions.width, dimensions.height, photo,photos,studio);
   try {
     if (overflow.length) throw new Error("Shorten the following text before exporting: " + overflow.join(", "));
     const mime = format === "jpg" ? "image/jpeg" : "image/png";
@@ -151,7 +231,7 @@ export async function exportWedding(draft: WeddingDraft, size: PrintSize, format
     const image = await pdf.embedPng(await blob.arrayBuffer());
     const page = pdf.addPage([pageSize[0],pageSize[1]]);
     page.drawImage(image,{ x:0,y:0,width:pageSize[0],height:pageSize[1] });
-    pdf.setTitle("Wedding Studio invitation"); pdf.setCreator("Shotexa Wedding Studio");
+    pdf.setTitle(studio ? draft.heading.replaceAll("\n", " ") || studio.name : "Wedding Studio invitation"); pdf.setCreator(studio ? "Shotexa Design Studio" : "Shotexa Wedding Studio");
     return new Blob([await pdf.save() as Uint8Array<ArrayBuffer>],{ type:"application/pdf" });
   } finally { releaseCanvas(canvas); }
 }

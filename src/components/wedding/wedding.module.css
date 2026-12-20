@@ -124,6 +124,7 @@
 .dialogTitle { font-family:var(--font-playfair),serif; font-size:1.6rem; line-height:1.3; margin-top:4px; }
 .closePreview { display:grid; place-items:center; flex-shrink:0; width:44px; height:44px; border-radius:50%; background:#edf1e9; color:#244c42; }
 .dialogBody { min-height:0; overflow-y:auto; display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
+.dialogBody:focus-visible { outline:3px solid #98506a; outline-offset:-3px; }
 .dialogArt { min-width:0; display:flex; justify-content:center; align-items:center; padding:24px; background:#edf1e8; }
 .dialogArt img { display:block; max-width:100%; width:auto; height:auto; max-height:calc(100dvh - 235px); object-fit:contain; box-shadow:0 5px 18px #263e2a25; }
 .dialogInfo { padding:28px 24px; font-size:.9375rem; line-height:1.75; }
@@ -159,3 +160,20 @@
 }
 @media(max-width:380px) { .twoColumns { grid-template-columns:1fr; gap:0; } .hero h1 { font-size:2.15rem; } .stripToolbar { align-items:flex-start; } .stripHint a { display:flex; width:max-content; margin-left:0; min-height:36px; } .editorTop { gap:10px; } .local { display:none; } }
 @media(prefers-reduced-motion:reduce) { .gallery img { transition:none; } }
+
+@media (380px <= width <= 700px) {
+ .gallery { grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 12px; }
+ .galleryChoose { padding:6px; }
+ .galleryAction { font-size:.75rem; gap:5px; }
+ .gallery figcaption { margin-top:9px; }
+ .gallery figcaption strong { font-size:.9375rem; }
+ .gallery p { font-size:.8125rem; line-height:1.45; }
+}
+
+.itinerary { margin:20px 0; }
+.itinerary h3,.itinerary h4 { color:#244c42; font-size:.9375rem; font-weight:600; }
+.itineraryEvent { margin:12px 0; padding:12px; border:1px solid #d8dfd4; border-radius:8px; background:#f9faf6; }
+.itineraryEventHeader { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; }
+.itineraryActions { display:flex; gap:5px; }
+.itineraryActions button { display:grid; place-items:center; width:44px; height:44px; border:1px solid #c8d4c8; border-radius:6px; color:#244c42; }
+.page .itinerary button:disabled { cursor:default; }

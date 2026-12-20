@@ -203,11 +203,12 @@ test("all canonical pages serve truthful JSON-LD and Wedding pages serve their o
   expect(sitemapResponse.ok()).toBe(true);
   const sitemap = await sitemapResponse.text();
   const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), ([, url]) => new URL(url));
-  expect(urls).toHaveLength(43);
-  expect(new Set(urls.map((url) => url.pathname)).size).toBe(43);
+  expect(urls).toHaveLength(52);
+  expect(new Set(urls.map((url) => url.pathname)).size).toBe(52);
 
-  const websitePages = new Set(["/", "/tools", "/workflows", "/privacy", "/alternatives"]);
+  const websitePages = new Set(["/", "/tools", "/workflows", "/privacy", "/alternatives", "/design-studio"]);
   const weddingImages = new Set<string>();
+  const seasonalPaths = new Set(["/design-studio", "/christmas-card-maker", "/new-year-card-maker"]);
   let breadcrumbCount = 0;
   for (const url of urls) {
     const response = await request.get(url.pathname);
@@ -239,14 +240,15 @@ test("all canonical pages serve truthful JSON-LD and Wedding pages serve their o
       breadcrumbCount++;
       expect(breadcrumb.itemListElement).toEqual([
         expect.objectContaining({ position: 1, item: url.origin }),
-        expect.objectContaining({ position: 2, item: url.origin + "/tools" }),
+        expect.objectContaining({ position: 2, item: url.origin + (seasonalPaths.has(url.pathname) ? "/design-studio" : "/tools") }),
         expect.objectContaining({ position: 3, item: canonical }),
       ]);
     }
-    expect(JSON.stringify(graph)).not.toMatch(/"aggregateRating"|"review"|"FAQPage"/);
+    expect(JSON.stringify(graph)).not.toMatch(/"aggregateRating"|"review"/);
+    expect(graph.some(node => node["@type"] === "FAQPage")).toBe(seasonalPaths.has(url.pathname));
     expect(html).toContain('<meta property="og:type" content="website"');
 
-    if (url.pathname.endsWith("-maker")) {
+    if (url.pathname.endsWith("-maker") && !seasonalPaths.has(url.pathname)) {
       const image = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
       expect(image).toBe(url.origin + "/wedding/social" + url.pathname + ".jpg");
       expect(html).toContain('<meta name="twitter:image" content="' + image + '"');
@@ -259,6 +261,6 @@ test("all canonical pages serve truthful JSON-LD and Wedding pages serve their o
       weddingImages.add(image!);
     }
   }
-  expect(breadcrumbCount).toBe(26);
-  expect(weddingImages.size).toBe(4);
+  expect(breadcrumbCount).toBe(28);
+  expect(weddingImages.size).toBe(10);
 });

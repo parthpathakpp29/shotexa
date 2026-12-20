@@ -13,10 +13,10 @@ async function allImages(page:Page){for(const img of await page.locator("#weddin
 const screenshot=async(page:Page,name:string,fullPage=false)=>{if(capture){mkdirSync(root,{recursive:true});await page.screenshot({path:root+"/"+name,type:"jpeg",quality:86,fullPage});}};
 test.beforeEach(async({page})=>{await page.addInitScript(()=>localStorage.setItem("shotexa.analytics-consent.v1","rejected"));});
 for(const config of WEDDING_PAGES)test(config.h1+" exposes clear discovery, crawlable metadata and desktop/mobile page layouts",async({page,request,browserName})=>{
- const response=await request.get(config.path);expect(response.ok()).toBe(true);const html=await response.text();expect(html).toContain("/wedding/templates/");expect(html).toContain("Use this design");expect(html).toContain(config.faqs[0].q);
+ const response=await request.get(config.path);expect(response.ok()).toBe(true);const html=await response.text();expect(html).toContain("/wedding/previews/");expect(html).toContain("Use this design");expect(html).toContain(config.faqs[0].q);
  const expected=config.occasion==="Wedding"?WEDDING_TEMPLATES:WEDDING_TEMPLATES.filter(t=>t.occasion===config.occasion),ordered=orderWeddingTemplates(expected);
  for(const [name,width,height] of [["desktop",1440,1100],["mobile",390,844]] as const){
-  await page.setViewportSize({width,height});await page.goto(config.path);await ready(page);
+  await page.setViewportSize({width,height});await page.goto(config.path);if(config.deferEditor)await page.getByRole("button",{name:"Open editor",exact:true}).click();await ready(page);
   await expect(page.locator("h1")).toHaveText(config.h1);await expect(page.locator("h1")).toHaveCount(1);await expect(page).toHaveTitle(config.title);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content",config.description);
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(new RegExp(config.path+"$"));
@@ -44,7 +44,7 @@ for(const [name,width,height] of [["desktop",1440,1100],["mobile",390,844]] as c
  page.on('request',r=>{const u=new URL(r.url());if(u.origin!==origin&&u.protocol!=="data:"&&!isPreviewReviewBootstrap(r))external.push(r.url());if(!['GET','HEAD'].includes(r.method()))uploads.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});await page.goto('/wedding-invitation-maker');await ready(page);
  await page.getByRole('textbox',{name:'First name',exact:true}).fill('Chandrashekhar Sharma');await page.getByRole('textbox',{name:'Second name',exact:true}).fill('Mrinalini Vishwanathan');await page.getByRole('textbox',{name:'Venue',exact:true}).fill('Our family garden, Jaipur');
- await page.getByRole('link',{name:'Browse 28 designs',exact:false}).click();await page.getByRole('button',{name:'Use Polaroid Save the Date template',exact:true}).click();await ready(page);
+ await page.getByRole('link',{name:'Browse 60 designs',exact:false}).click();await page.getByRole('button',{name:'Use Polaroid Save the Date template',exact:true}).click();await ready(page);
  await expect(page.getByTestId('wedding-preview')).toHaveAttribute('data-template-id','polaroid-save-the-date');await expect(page.locator('#wedding-editor')).toBeFocused();
  await expect(page.getByRole('textbox',{name:'First name',exact:true})).toHaveValue('Chandrashekhar Sharma');await expect(page.getByRole('textbox',{name:'Venue',exact:true})).toHaveValue('Our family garden, Jaipur');
  await expect(page.getByRole('button',{name:'Remove couple photo',exact:true})).toHaveCount(0);

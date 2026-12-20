@@ -21,7 +21,7 @@ export function WeddingPage({ config }: { config: WeddingPageConfig }) {
         <div className={styles.heroActions}><a className={styles.primaryAction} href="#wedding-editor">Start personalising <span aria-hidden>↗</span></a><a className={styles.browseTemplates} href="#wedding-gallery">Browse {templates.length} designs <span aria-hidden>↓</span></a></div>
         <p className={styles.journey}>Choose a design <span aria-hidden>→</span> Make it yours <span aria-hidden>→</span> Download</p>
         <div className={styles.trust}><span>Entirely free</span><span>No watermark</span><span>No signup</span><span>Made in your browser</span></div></div>
-        <a className={styles.heroShowcase} href="#wedding-gallery" aria-label="Browse Wedding Studio designs">{featured.map(t=><Image key={t.id} src={weddingPreviewPath(t.id)} alt={t.name + (t.occasion === "Welcome Board" ? " welcome board design" : " invitation design")} width={800} height={1120} sizes="(max-width: 999px) 86px, 125px" loading="eager" />)}</a>
+        <a className={styles.heroShowcase} href="#wedding-gallery" aria-label="Browse Wedding Studio designs">{featured.map(t=><Image key={t.id} src={weddingPreviewPath(t.id)} alt={t.name + ". " + t.description} width={800} height={1120} sizes="(max-width: 999px) 86px, 125px" loading="eager" />)}</a>
       </header>
       <WeddingStudio key={config.path} config={config} />
       <section className={styles.section}><h2>{config.guideTitle}</h2><p>{config.guide}</p>
@@ -30,7 +30,7 @@ export function WeddingPage({ config }: { config: WeddingPageConfig }) {
       </section>
       <section className={styles.section}><h2>A few things to know</h2><div className={styles.faq}>{config.faqs.map(faq => <details key={faq.q}><summary>{faq.q}</summary><p>{faq.a}</p></details>)}</div></section>
       <section className={styles.section}><span className={styles.kicker}>ONE CELEBRATION, MANY MOMENTS</span><h2>Plan the whole celebration.</h2>
-        <nav className={styles.links} aria-label="Wedding Studio occasions">{WEDDING_PAGES.filter(page => page.path !== config.path).map(page => <Link key={page.path} href={page.path}>{page.h1}</Link>)}<Link href="/tools">More Shotexa tools</Link><Link href="/privacy">How local processing works</Link></nav>
+        <nav className={styles.links} aria-label="Wedding Studio occasions">{WEDDING_PAGES.filter(page => page.path !== config.path).map(page => <Link key={page.path} href={page.path}>{page.h1}</Link>)}<Link href="/design-studio">Explore Design Studio</Link><Link href="/tools">More Shotexa tools</Link><Link href="/privacy">How local processing works</Link></nav>
       </section>
     </main><SiteFooter />
   </>;

@@ -20,6 +20,13 @@ export function drawPhotoSlot(ctx:CanvasRenderingContext2D,slot:PhotoSlot,asset:
  }
  ctx.beginPath();ctx.roundRect(x,y,slot.width,slot.height,slot.radius);ctx.clip();
  if(asset){
+  if (slot.fit === "contain") {
+   const ratio = Math.min(slot.width / asset.canvas.width, slot.height / asset.canvas.height);
+   const width = asset.canvas.width * ratio, height = asset.canvas.height * ratio;
+   ctx.drawImage(asset.canvas, x, y + (slot.height - height) / 2, width, height);
+   ctx.restore();
+   return;
+  }
   const crop=cropGeometry(asset.canvas.width,asset.canvas.height,slot.width,slot.height,asset.crop);
   // Explicit luminance conversion avoids relying on Canvas filter support in Safari/WebKit.
   if(slot.monochrome){

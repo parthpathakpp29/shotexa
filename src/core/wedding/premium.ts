@@ -8,10 +8,10 @@ export const PREMIUM_TEMPLATES: WeddingTemplate[] = [
  {id:"nachde-nights",name:"Nachde Nights",occasion:"Sangeet",motif:"stars",paper:"#22091e",ink:"#ffdfaa",accent:"#e5ab66",flower:"#e14f80",description:"Flowing magenta silk, fine golden sunbursts and a festive dhol on deep plum.",premium:true,artwork:{src:"/wedding/premium/nachde-nights.webp",width:1060,height:1484}},
 ];
 
-export type LayerField = "intro"|"heading"|"eventSubtitle"|"name1"|"name2"|"name1Join"|"couple"|"separator"|"date"|"time"|"venue"|"message"|"tagline"|"day"|"monthYear"|"weekdayTime"|"numericDate";
+export type LayerField = "intro"|"heading"|"eventSubtitle"|"name1"|"name2"|"name1Join"|"couple"|"separator"|"date"|"time"|"venue"|"message"|"tagline"|"day"|"monthYear"|"weekdayTime"|"numericDate"|"year";
 export interface WeddingTextLayer {
  field:LayerField; label:string; x:number; y:number; width:number; height:number;
- max:number; min:number; align?:"left"|"center"; style?:"italic"|"sans"|"bold"|"display"; accent?:boolean; color?:"paper"|"ink"|"accent"; lineHeight?:number; widthScale?:number;
+ max:number; min:number; align?:"left"|"center"; style?:"italic"|"sans"|"bold"|"display"|"mono"; accent?:boolean; color?:"paper"|"ink"|"accent"; lineHeight?:number; widthScale?:number; tracking?:number;
 }
 export interface PremiumLayout { layers:WeddingTextLayer[]; photo?:{x:number;y:number;radius:number} }
 const layer=(field:LayerField,label:string,x:number,y:number,width:number,height:number,max:number,min=18,other:Partial<WeddingTextLayer>={}):WeddingTextLayer=>({field,label,x,y,width,height,max,min,...other});

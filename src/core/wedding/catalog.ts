@@ -1,12 +1,17 @@
 import { MODERN_TEMPLATES,modernWording } from "./modern";
 import { PREMIUM_TEMPLATES, premiumWording } from "./premium";
-export const OCCASIONS = ["Wedding", "Haldi", "Mehndi", "Sangeet", "Reception", "Welcome Board", "Save the Date"] as const;
+import { WEDDING_EDITION_ONE } from "./edition-one";
+import { WEDDING_EDITION_TWO } from "./edition-two";
+import { WEDDING_EDITION_THREE } from "./edition-three";
+import { itinerarySamples, type WeddingItineraryEvent } from "./itinerary";
+import { editionWording, type WeddingEdition } from "./edition-layout";
+export const OCCASIONS = ["Wedding", "Haldi", "Mehndi", "Sangeet", "DJ Night & Cocktail", "Reception", "Engagement & Roka", "Welcome Board", "Save the Date", "Wedding Itinerary"] as const;
 export type Occasion = typeof OCCASIONS[number];
 export type Motif = "palace" | "marigold" | "botanical" | "lotus" | "stars" | "arch" | "paisley";
 export interface WeddingTemplate {
   id: string; name: string; occasion: Occasion; motif: Motif;
   paper: string; ink: string; accent: string; flower: string; description: string;
-  premium?: boolean; modern?:boolean; artwork?: {src:string;width:number;height:number};
+  premium?: boolean; modern?:boolean; edition?: WeddingEdition; artwork?: {src:string;width:number;height:number};
 }
 export const WEDDING_TEMPLATES: WeddingTemplate[] = [
   { id: "gulabi-palace", name: "Gulabi Palace", occasion: "Wedding", motif: "palace", paper: "#fae9e5", ink: "#702d42", accent: "#b87949", flower: "#b95a72", description: "Rose-pink palace arches, copper borders and a lotus courtyard." },
@@ -24,7 +29,7 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
   { id: "welcome-mahal", name: "Welcome Mahal", occasion: "Welcome Board", motif: "palace", paper: "#f6e3cf", ink: "#87472c", accent: "#b87a4b", flower: "#c99578", description: "Warm sandstone palace gates and an ornamental entrance-board frame." },
   { id: "our-next-chapter", name: "Our Next Chapter", occasion: "Save the Date", motif: "arch", paper: "#e4e9ee", ink: "#344864", accent: "#778ba4", flower: "#b5858b", description: "A modern blue arch and understated flowers for your date announcement." },
 ];
-WEDDING_TEMPLATES.push(...PREMIUM_TEMPLATES,...MODERN_TEMPLATES);
+WEDDING_TEMPLATES.push(...PREMIUM_TEMPLATES,...MODERN_TEMPLATES, ...WEDDING_EDITION_ONE, ...WEDDING_EDITION_TWO, ...WEDDING_EDITION_THREE);
 
 export const PRINT_SIZES = {
   invitation: { label: "5 × 7 in · 300 ppi", width: 1500, height: 2100, mm: [127, 177.8], ppi: 300 },
@@ -34,17 +39,19 @@ export const PRINT_SIZES = {
 export type PrintSize = keyof typeof PRINT_SIZES;
 export interface WeddingDraft {
   templateId: string; occasion: Occasion; language: "en" | "hi"; name1: string; name2: string;
-  intro: string; heading: string; eventSubtitle: string; tagline: string; date: string; time: string; venue: string; message: string;
+  intro: string; heading: string; year?: string; eventSubtitle: string; tagline: string; date: string; time: string; venue: string; message: string;
+  itinerary?: WeddingItineraryEvent[];
   paper: string; ink: string; accent: string; font: "serif" | "sans"; textScale: number;
 }
-export const OCCASION_HINDI: Record<Occasion, string> = { Wedding: "शुभ विवाह", Haldi: "हल्दी समारोह", Mehndi: "मेहंदी की शाम", Sangeet: "संगीत संध्या", Reception: "स्वागत समारोह", "Welcome Board": "आपका स्वागत है", "Save the Date": "शुभ दिन याद रखें" };
+export const OCCASION_HINDI: Record<Occasion, string> = { Wedding: "शुभ विवाह", Haldi: "हल्दी समारोह", Mehndi: "मेहंदी की शाम", Sangeet: "संगीत संध्या", "DJ Night & Cocktail": "डीजे और कॉकटेल की शाम", Reception: "स्वागत समारोह", "Welcome Board": "आपका स्वागत है", "Save the Date": "शुभ दिन याद रखें", "Engagement & Roka": "सगाई और रोका", "Wedding Itinerary": "विवाह कार्यक्रम" };
 export function templateById(id: string) { return WEDDING_TEMPLATES.find(t => t.id === id) ?? WEDDING_TEMPLATES[0]; }
 export function starterDraft(occasion: Occasion, language: "en" | "hi" = "en", templateId?: string): WeddingDraft {
   const t = WEDDING_TEMPLATES.find(t => t.id === templateId && t.occasion === occasion) ?? WEDDING_TEMPLATES.find(t => t.occasion === occasion)!;
   return { templateId: t.id, occasion, language, intro:"", eventSubtitle:"", tagline:"", heading: premiumWording(t.id,language)?.heading ?? (language === "hi" ? OCCASION_HINDI[occasion] : occasion === "Welcome Board" ? "Welcome to our wedding" : occasion),
     name1: language === "hi" ? "आर्या" : "Aarya", name2: language === "hi" ? "विवान" : "Vivaan", date: "2027-02-14", time: language === "hi" ? "शाम ६ बजे से" : "6:00 pm onwards",
     venue: language === "hi" ? "गुलमोहर बाग, जयपुर" : "Gulmohar Bagh, Jaipur", message: language === "hi" ? "सपरिवार पधारकर हमारे नए जीवन को अपना आशीर्वाद दें।" : "Together with our families, we invite you to celebrate a lifetime of love.",
-    paper: t.paper, ink: t.ink, accent: t.accent, font: "serif", textScale: 1, ...premiumWording(t.id,language),...modernWording(t.id,language) };
+    paper: t.paper, ink: t.ink, accent: t.accent, font: "serif", textScale: 1, ...premiumWording(t.id,language),...modernWording(t.id,language),...editionWording(t.edition, language),
+    ...(t.edition?.itinerary && { itinerary: itinerarySamples(language) }) };
 }
 export function formattedDate(date: string, language: "en" | "hi") {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "";
@@ -60,5 +67,6 @@ export function selectWeddingTemplate(previous:WeddingDraft,id:string):WeddingDr
  const before=starterDraft(old.occasion,previous.language,old.id), after=starterDraft(next.occasion,previous.language,next.id);
  const result={...previous,templateId:next.id,occasion:next.occasion,paper:next.paper,ink:next.ink,accent:next.accent};
  for(const key of ["intro","heading","eventSubtitle","tagline","message","time","date","venue"] as const) if(!previous[key] || previous[key]===before[key])result[key]=after[key];
+ if (after.itinerary && !result.itinerary) result.itinerary=after.itinerary;
  return result;
 }

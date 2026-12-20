@@ -2,7 +2,7 @@ import type { PhotoCrop } from "./photos";
 import { MORE_MODERN_TEMPLATES, moreModernLayout, moreModernWording, moreModernBackground } from "./modern-additions";
 import type { WeddingDraft,WeddingTemplate } from "./catalog";
 import type { WeddingTextLayer } from "./premium";
-export interface PhotoSlot { id:string; label:string; x:number;y:number;width:number;height:number;radius:number; angle?:number;frame?:number;bottomFrame?:number;monochrome?:boolean;demo:string;demoCrop?:PhotoCrop }
+export interface PhotoSlot { id:string; label:string; x:number;y:number;width:number;height:number;radius:number; angle?:number;frame?:number;bottomFrame?:number;monochrome?:boolean;demo?:string;demoCrop?:PhotoCrop;fit?:"contain";role?:"logo" }
 export interface ModernLayout { layers:WeddingTextLayer[]; photos:PhotoSlot[] }
 export const MODERN_TEMPLATES:WeddingTemplate[]=[
  {id:"haldi-party",name:"Haldi Party",occasion:"Haldi",motif:"marigold",paper:"#fff0c3",ink:"#b83205",accent:"#f69d12",flower:"#ffcf37",premium:true,modern:true,description:"Oversized orange Haldi lettering, sunny checkerboard borders and a large adjustable photo."},

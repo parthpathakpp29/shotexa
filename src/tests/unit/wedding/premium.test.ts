@@ -8,7 +8,7 @@ describe("premium invitation layouts",()=>{
  it("adds exactly the first five approved designs and preserves the fourteen original IDs",()=>{
   expect(PREMIUM_TEMPLATES.map(t=>t.name)).toEqual(["Rajwada Courtyard","Rangrez","Noor-e-Sangeet","Champagne Elegance","Nachde Nights"]);
   expect(WEDDING_TEMPLATES.filter(t=>!t.premium)).toHaveLength(14);
-  expect(WEDDING_TEMPLATES).toHaveLength(28);
+  expect(WEDDING_TEMPLATES).toHaveLength(60);
  });
  it("keeps every text box inside the page and separate from other text and optional photos",()=>{
   for(const template of PREMIUM_TEMPLATES)for(const photo of [false,true]){

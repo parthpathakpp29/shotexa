@@ -39,8 +39,8 @@ describe("independent photo framing",()=>{
 describe("modern collection review scope and safe typography",()=>{
  it("preserves the approved three photo designs while extending the collection",()=>{
   expect(MODERN_TEMPLATES.slice(0,3).map(t=>t.name)).toEqual(["Haldi Party","Black & White Editorial Wedding","Polaroid Save the Date"]);
-  expect(WEDDING_TEMPLATES).toHaveLength(28);expect(WEDDING_TEMPLATES.filter(t=>!t.premium)).toHaveLength(14);
-  expect(PREMIUM_TEMPLATES).toHaveLength(5);expect(new Set(WEDDING_TEMPLATES.map(t=>t.id)).size).toBe(28);
+  expect(WEDDING_TEMPLATES).toHaveLength(60);expect(WEDDING_TEMPLATES.filter(t=>!t.premium)).toHaveLength(14);
+  expect(PREMIUM_TEMPLATES).toHaveLength(5);expect(new Set(WEDDING_TEMPLATES.map(t=>t.id)).size).toBe(60);
  });
  it("fits English and Hindi sample wording and reports excessive text",()=>{
   for(const t of MODERN_TEMPLATES)for(const language of ["en","hi"] as const){

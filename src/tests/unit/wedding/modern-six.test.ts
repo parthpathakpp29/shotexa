@@ -18,7 +18,7 @@ describe("six modern additions and approved collection preservation",()=>{
    if(baseline.layout)expect(t.modern?modernLayout(t.id):premiumLayout(t.id,false)).toEqual(baseline.layout);
    expect(createHash("sha256").update(readFileSync("public/wedding/templates/"+t.id+".svg")).digest("hex")).toBe(baseline.preview);
   }
-  expect(WEDDING_TEMPLATES).toHaveLength(28);
+  expect(WEDDING_TEMPLATES).toHaveLength(60);
  });
  it("provides six distinct compositions with the required independent frame counts",()=>{
   expect(MORE_MODERN_TEMPLATES.map(t=>modernLayout(t.id).photos.length)).toEqual([1,1,1,1,3,2]);
