@@ -1,5 +1,5 @@
 import { PageStructuredData } from "@/components/site/page-structured-data";
-import { WeddingDiscovery } from "@/components/wedding/wedding-discovery";
+import { StudioDiscovery } from "@/components/design-studio/studio-discovery";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { ToolIcon } from "@/components/brand";
@@ -36,11 +36,7 @@ function ToolCard({ id }: { id: ToolId }) {
           </span>
           {upcoming ? (
             <Badge tone="neutral" className="max-sm:hidden">Coming soon</Badge>
-          ) : (
-            <Badge tone="accent" dot className="max-sm:hidden">
-              Available
-            </Badge>
-          )}
+          ) : null}
         </span>
         <span className="min-w-0 sm:mt-5 sm:flex sm:flex-1 sm:flex-col">
           <span className={cn("t-h3 block max-sm:text-lg max-sm:leading-snug", upcoming && "text-ink-2")}>{t.name}</span>
@@ -66,9 +62,11 @@ export default function ToolsPage() {
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[1100px] px-4 py-14 sm:px-6 sm:py-20">
         <SectionHeading level={1} eyebrow="Tools" title="Every Screenshot Tool," accent="One Workspace" lead="Add screenshots once and move between tools — everything runs in your browser." />
-        <WeddingDiscovery />
+        <nav aria-label="Tool categories" className="mx-auto mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
+          {TOOL_GROUPS.map(group => <a key={group.id} href={`#tool-group-${group.id}`} className="inline-flex min-h-11 items-center rounded-md border border-line bg-surface px-3 text-sm font-medium text-ink-2 hover:border-accent-line hover:text-accent-ink">{group.label}</a>)}
+        </nav>
         {TOOL_GROUPS.map((group) => (
-          <section key={group.id} className="mt-14 first:mt-12">
+          <section id={`tool-group-${group.id}`} key={group.id} className="mt-10 scroll-mt-20 sm:mt-14">
             <h2 className="t-h2">{group.label}</h2>
             <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
               {group.tools.map((id) => (
@@ -88,6 +86,7 @@ export default function ToolsPage() {
             </ul>
           </section>
         )}
+        <StudioDiscovery />
       </main>
       <SiteFooter />
     </>

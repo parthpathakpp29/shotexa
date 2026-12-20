@@ -21,19 +21,14 @@ export function ToolLanding({ tool, dropHint, children, variant, showEducation =
       <PageStructuredData path={variant ? "/" + variant.id : t.route} />
       <WorkspaceSiteHeader />
       <main>
-        <section className="mx-auto max-w-[880px] px-4 pb-16 pt-12 text-center sm:px-6 sm:pt-16">
-          <nav aria-label="Breadcrumb" className="t-micro mb-5 flex items-center justify-center gap-2 text-ink-3">
-            <Link href="/" className="-mx-1.5 inline-flex min-h-10 items-center px-1.5 hover:text-accent-ink md:min-h-0">Home</Link><span aria-hidden>/</span><Link href="/tools" className="-mx-1.5 inline-flex min-h-10 items-center px-1.5 hover:text-accent-ink md:min-h-0">Tools</Link><span aria-hidden>/</span><span className="text-ink">{variant?.name ?? t.name}</span>
+        <section className="mx-auto max-w-[880px] px-4 pb-12 pt-7 text-center sm:px-6 sm:pb-16 sm:pt-12">
+          <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center justify-center gap-2 text-sm text-ink-3">
+            <Link href="/" className="inline-flex min-h-10 items-center rounded-sm hover:text-accent-ink sm:min-h-8">Home</Link><span aria-hidden>/</span><Link href="/tools" className="inline-flex min-h-10 items-center rounded-sm hover:text-accent-ink sm:min-h-8">Tools</Link><span aria-hidden>/</span><span aria-current="page" className="text-ink">{variant?.name ?? t.name}</span>
           </nav>
-          <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
-            <Badge tone="accent" dot>
-              {variant?.name ?? t.name}
-            </Badge>
-            {t.status !== "live" && <Badge tone="neutral">Coming soon</Badge>}
-          </div>
+          {t.status !== "live" && <Badge tone="neutral" className="mb-4">Coming soon</Badge>}
           <h1 className="t-display">{variant?.h1 ?? t.seo.h1}</h1>
-          <p className="t-body mx-auto mt-5 max-w-xl text-ink-2">{variant?.description ?? t.seo.description}</p>
-          <Uploader className="mt-10" multipleHint={dropHint ?? TOOL_CONTENT[tool].dropHint} fileLabel={fileLabel} sample={tool === "stitch"} />
+          <p className="t-body mx-auto mt-4 max-w-xl text-ink-2">{variant?.description ?? t.seo.description}</p>
+          <Uploader className="mx-auto mt-7 max-w-2xl" multipleHint={dropHint ?? TOOL_CONTENT[tool].dropHint} fileLabel={fileLabel} sample={tool === "stitch"} />
         </section>
         {children}
         {showEducation && t.status === "live" && <ToolEducation tool={tool} />}

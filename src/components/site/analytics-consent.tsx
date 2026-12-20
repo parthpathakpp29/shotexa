@@ -98,12 +98,12 @@ export function AnalyticsConsent({ enabled }: { enabled: boolean }) {
     {(preference === null || settingsOpen) && <section role="region" aria-label="Analytics choices" className="fixed inset-x-0 bottom-0 z-40 max-h-[90dvh] overflow-y-auto overscroll-contain border-t border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-md sm:inset-x-4 sm:bottom-4 sm:mx-auto sm:max-w-2xl sm:rounded-xl sm:border sm:p-5">
       <div className="mx-auto max-w-2xl">
         <h2 className="font-display text-xl text-ink">Analytics choices</h2>
-        <p className="t-body-sm mt-2 text-ink-2">Cookieless Vercel Analytics counts visits to public pages where permitted. Google Analytics is optional: Accept enables it, and Reject keeps it off. Your screenshot tools work either way, and screenshots stay on your device.</p>
-        <Link href="/privacy" className="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-accent-ink underline-offset-4 hover:underline">Read the privacy details</Link>
+        <p className="t-body-sm mt-2 text-ink-2">Vercel Analytics counts public-page visits without cookies where permitted. Google Analytics is optional. All tools keep working and your files stay on your device.</p>
+        <Link href="/privacy" className="inline-flex min-h-10 items-center text-sm font-medium text-accent-ink underline underline-offset-4">Read the privacy details</Link>
         {storageError && <p role="alert" className="text-sm text-error">This browser cannot save your Google Analytics choice, so Google Analytics stays off.</p>}
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <Button variant="secondary" size="lg" className="w-full" onClick={() => choose("rejected")}>Reject Google Analytics</Button>
-          <Button variant="secondary" size="lg" className="w-full" onClick={() => choose("accepted")}>Accept Google Analytics</Button>
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+          <Button variant="secondary" className="min-h-11 w-full px-2" onClick={() => choose("rejected")}>Reject Google Analytics</Button>
+          <Button variant="secondary" className="min-h-11 w-full px-2" onClick={() => choose("accepted")}>Accept Google Analytics</Button>
         </div>
       </div>
     </section>}

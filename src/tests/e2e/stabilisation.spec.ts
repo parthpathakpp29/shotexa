@@ -559,9 +559,20 @@ test.describe("product surface", () => {
     loaded = true;
     await page.waitForTimeout(3000);
 
-    // No engine, model, worker or vendor asset at any point: those wait for intent. The
-    // page's own UI fonts (/_next/static/media) are expected.
-    expect(urls.filter((u) => /opencv|tesseract|traineddata|\.wasm|\/vendor\/|u2netp|ort-wasm|hind-regular|\.worker/i.test(u))).toEqual([]);
+    // The shared UI fonts are self-hosted under /vendor. Engine and canvas-only font
+    // assets still wait for a tool or editor to open.
+    const uiFonts = new Set([
+      "PlayfairDisplay-Medium.woff2", "PlayfairDisplay-Italic.woff2",
+      "Inter-Regular.woff2", "Inter-Medium.woff2", "Inter-SemiBold.woff2",
+      "IBMPlexMono-Regular.woff2", "IBMPlexMono-Medium.woff2",
+    ].map(name => `/vendor/fonts/v1/${name}`));
+    const origin = new URL(page.url()).origin;
+    const unexpected = urls.filter(value => {
+      const url = new URL(value);
+      if (url.origin === origin && uiFonts.has(url.pathname)) return false;
+      return /opencv|tesseract|traineddata|\.wasm|\/vendor\/|u2netp|ort-wasm|hind-regular|\.worker/i.test(url.pathname);
+    });
+    expect(unexpected).toEqual([]);
 
     // Nothing tool-specific in what the browser must parse before the page is usable. Next
     // prefetches linked routes AFTER load, which is navigation cost rather than first-paint

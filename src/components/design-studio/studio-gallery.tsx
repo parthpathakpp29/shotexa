@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { studioThumbnail, type StudioTemplate } from "@/core/design-studio/templates";
 import type { WeddingEditorHandle } from "@/components/wedding/wedding-editor";
@@ -40,7 +40,7 @@ export function StudioGallery({ name, templates }: { name: string; templates: St
             </span>
             <span className={styles.cardInfo}>
               <span><strong className={styles.cardName}>{template.name}</strong><small className={styles.cardKind}>{active === template.id ? "In your editor" : template.kind}</small></span>
-              <span className={styles.cardArrow}><ArrowUpRight aria-hidden size={19} /></span>
+              <span className={styles.cardArrow}>{active === template.id ? <Check aria-hidden size={19} /> : <ArrowUpRight aria-hidden size={19} />}</span>
             </span>
           </button>
         </article>,

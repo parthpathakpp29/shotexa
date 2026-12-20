@@ -17,6 +17,60 @@ const TWO = [img("first.png", "chat-light/a.png"), img("second.png", "chat-light
 const PAGES = ["/", "/tools", "/workflows", "/privacy", "/alternatives"];
 const TOOLS = TOOL_LIST.filter((tool) => tool.status === "live").map((tool) => [tool.route, tool.minFiles === 2 ? TWO : ONE] as const);
 
+test("the site navigation aligns and follows keyboard focus across its breakpoint", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("shotexa.analytics-consent.v1", "rejected"));
+  await page.goto("/design-studio");
+  const skip = page.getByRole("link", { name: "Skip to content", exact: true });
+  await skip.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  const desktop = page.getByRole("navigation", { name: "Main", exact: true });
+  const tools = desktop.getByRole("button", { name: "Tools", exact: true });
+  for (const width of [1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const items = await desktop.locator(":scope > a, :scope > div > button").evaluateAll(nodes => nodes.map(node => {
+      const bounds = node.getBoundingClientRect();
+      return { center: bounds.y + bounds.height / 2, height: bounds.height };
+    }));
+    expect(items).toHaveLength(7);
+    expect(items.every(item => item.height >= 44)).toBe(true);
+    expect(Math.max(...items.map(item => item.center)) - Math.min(...items.map(item => item.center))).toBeLessThan(1);
+  }
+
+  await tools.focus();
+  await page.keyboard.press("Enter");
+  await expect(tools).toHaveAttribute("aria-expanded", "true");
+  const firstLink = page.locator("#site-tools").getByRole("link").first();
+  await firstLink.focus();
+  await page.keyboard.press("Escape");
+  await expect(tools).toBeFocused();
+  await expect(page.locator("#site-tools")).toBeHidden();
+  await tools.click();
+  await desktop.getByRole("link", { name: "Workflows" }).focus();
+  await expect(page.locator("#site-tools")).toBeHidden();
+
+  await page.setViewportSize({ width: 320, height: 740 });
+  const openMenu = page.getByRole("button", { name: "Open menu", exact: true });
+  await expect(desktop).toBeHidden();
+  await openMenu.focus();
+  await page.keyboard.press("Enter");
+  const mobile = page.getByRole("navigation", { name: "Mobile", exact: true });
+  await expect(mobile.getByRole("link", { name: "Design Studio", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
+  await expect(openMenu).toBeFocused();
+  await openMenu.click();
+  await mobile.getByRole("link", { name: "Wedding Studio", exact: true }).click();
+  await expect(page).toHaveURL(/\/wedding-invitation-maker$/);
+  await expect(mobile).toBeHidden();
+
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/");
+  const action = page.locator("header").first().getByRole("button", { name: /Choose screenshots/ });
+  await expect(action).toBeVisible();
+  const bounds = await action.boundingBox();
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(1008);
+});
+
 function audit({ scope: selector, phone }: { scope: string | null; phone: boolean }) {
   const scope = selector ? document.querySelector(selector) : document.body;
   if (!scope) return [];

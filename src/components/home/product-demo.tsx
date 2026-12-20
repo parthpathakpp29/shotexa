@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const VIDEO_SRC = "/product/shotexa-demo.mov";
 /**
@@ -14,7 +14,7 @@ const ATTACH_RATIO = 0.1;
 /** How much must be on screen before it plays by itself. */
 const PLAY_RATIO = 0.45;
 
-export function ProductDemoSection() {
+export function ProductDemoSection({ children }: { children: ReactNode }) {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [sourceAttached, setSourceAttached] = useState(false);
@@ -117,6 +117,7 @@ export function ProductDemoSection() {
 
           <div className="group relative aspect-video bg-[#11100f]">
             <video
+              aria-label="Silent Shotexa product tour"
               ref={videoRef}
               data-testid="product-demo-video"
               className="size-full object-contain"
@@ -138,16 +139,14 @@ export function ProductDemoSection() {
               type="button"
               onClick={togglePlayback}
               aria-label={isPlaying ? "Pause Shotexa product demo" : "Play Shotexa product demo"}
-              className="absolute bottom-4 left-4 inline-flex min-h-11 items-center gap-2 rounded-md border border-white/15 bg-black/60 px-3.5 text-sm font-medium text-white shadow-sm backdrop-blur-sm transition-colors hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:bottom-5 sm:left-5"
+              className="absolute bottom-4 left-4 inline-flex min-h-11 items-center gap-2 rounded-md border border-white/30 bg-dark px-3.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-dark-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:bottom-5 sm:left-5"
             >
               {isPlaying ? <Pause aria-hidden className="size-4 fill-current" /> : <Play aria-hidden className="size-4 fill-current" />}
               {isPlaying ? "Pause" : hasEnded ? "Replay" : "Play demo"}
             </button>
-            {!sourceAttached && (
-              <span className="absolute bottom-4 right-4 rounded-sm border border-white/10 bg-black/45 px-2.5 py-1.5 t-mono text-[10px] tracking-[0.08em] text-white/65 sm:bottom-5 sm:right-5">LOADS WHEN IN VIEW</span>
-            )}
           </div>
         </div>
+        {children}
       </div>
     </section>
   );

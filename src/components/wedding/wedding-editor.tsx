@@ -196,7 +196,7 @@ export function WeddingEditor({ initialOccasion = "Wedding", initialTemplateId, 
   }
   return <section id="wedding-editor" className={styles.editor} aria-label={collection ? collection.name + " editor" : "Wedding Studio editor"} tabIndex={-1}>
     <div className={styles.editorTop}><div><span className={styles.kicker}>YOUR DESIGN STUDIO</span><h2>Make it yours.</h2><p className={styles.editorLead}>Choose your design, replace the examples, then download.</p></div><span className={styles.local}><ShieldCheck size={17} aria-hidden /> Private by design</span></div>
-    <fieldset disabled={busy || photoBusy || photoSlots.busy} className={styles.templatePicker}>
+    <fieldset disabled={busy || photoBusy || photoSlots.busy} aria-label="Choose a design" className={styles.templatePicker} data-seasonal={isStudio}>
       {!collection && <label className={styles.occasion}>Choose an occasion<select aria-label="Occasion" value={draft.occasion} onChange={e => chooseTemplate(featuredWeddingTemplate(e.target.value as Occasion).id)}>{OCCASIONS.map(value => <option key={value}>{value}</option>)}</select></label>}
       <div className={styles.stripContainer}><div className={styles.stripToolbar}><p className={styles.stripHint}>{templates.length} designs · choose one to begin <a href={collection ? "#designs" : "#wedding-gallery"}>View gallery</a></p><div className={styles.stripNavigation}><button type="button" aria-label="Previous designs" aria-controls="wedding-template-strip" disabled={!stripEdges.previous} onClick={() => scrollTemplates(-1)}><ArrowLeft size={18} aria-hidden /></button><button type="button" aria-label="Next designs" aria-controls="wedding-template-strip" disabled={!stripEdges.next} onClick={() => scrollTemplates(1)}><ArrowRight size={18} aria-hidden /></button></div></div><div id="wedding-template-strip" ref={templateStrip} className={styles.templateStrip} role="group" aria-label="Templates" onKeyDown={templateKeys}>
         {templates.map(t => <button key={t.id} type="button" aria-label={t.name} aria-pressed={draft.templateId === t.id} onClick={() => chooseTemplate(t.id)} className={styles.templateChoice}>
@@ -207,7 +207,7 @@ export function WeddingEditor({ initialOccasion = "Wedding", initialTemplateId, 
     </fieldset>
     <div className={styles.mobileJumps}><a href="#wedding-details">Edit details</a><a href="#wedding-preview">View preview</a></div>
     <div className={styles.workspace}>
-      <div className={styles.settings} id="wedding-details">
+      <div className={styles.settings} id="wedding-details" tabIndex={-1}>
         <fieldset disabled={busy || photoBusy || photoSlots.busy}>
           <legend><SlidersHorizontal size={17} aria-hidden /> {collection ? "Your wording" : "Your event details"}</legend>
           {!collection && <div className={styles.exampleNotice}><strong>Start with the examples. Finish with your story.</strong><p>Names and event details are sample wording. Replace them with your own before downloading.</p></div>}
@@ -254,7 +254,7 @@ export function WeddingEditor({ initialOccasion = "Wedding", initialTemplateId, 
         </fieldset>
         <a className={styles.returnPreview} href="#wedding-preview">Review & download ↑</a>
       </div>
-      <div className={styles.previewColumn} id="wedding-preview">
+      <div className={styles.previewColumn} id="wedding-preview" tabIndex={-1}>
         <div className={styles.previewHeading}><span>LIVE PREVIEW</span><span>{appearance.name}</span></div>
         <div className={styles.previewStage} aria-busy={!ready}>
           <canvas ref={preview} width={720} height={1008} role="img" aria-label={collection ? "Design preview: " + draft.heading + (draft.year ? ", " + draft.year : "") : (edition?.itinerary ? "Itinerary preview: " : "Invitation preview: ") + draft.heading + ", " + draft.name1 + " and " + draft.name2} data-testid="wedding-preview" data-template-id={draft.templateId} style={{ aspectRatio: dimensions.width + " / " + dimensions.height }} />

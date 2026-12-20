@@ -81,8 +81,8 @@ export function WorkflowsApp({ explainer, footer }: { explainer?: ReactNode; foo
   return <>
     <WorkspaceSiteHeader />
     <main data-testid="workflows-landing">
-      <div className="mx-auto w-full max-w-[1180px] px-4 py-12 sm:px-6 sm:py-16">
-        <SectionHeading level={1} eyebrow="Workflows" className="max-w-4xl" title="What do you want to do" accent="with your screenshot?" lead="Each workflow connects several Shotexa tools into one guided job. It stops whenever you need to decide something, and your screenshots stay on this device." />
+      <div className="mx-auto w-full max-w-[1180px] px-4 pb-12 pt-8 sm:px-6 sm:py-16">
+        <SectionHeading level={1} eyebrow="Workflows" className="max-w-4xl" title="What do you want to do" accent="with your screenshot?" lead="Choose a guided workflow that connects several tools. Review each decision as you go, with files kept on this device." />
         <ul className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {BUILT_IN_WORKFLOWS.map((recipe) => <li key={recipe.id}><WorkflowCard recipe={recipe} onOpen={() => open(recipe)} /></li>)}
           <li>

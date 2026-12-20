@@ -33,7 +33,13 @@ function StudioHero({ collection }: { collection?: SeasonalCollection }) {
   return <section className={styles.hero} data-collection={collection?.id ?? "hub"}>
     <div className={styles.heroInner}>
       <div className={styles.heroCopy}>
-        {collection ? <Link className={styles.breadcrumb} href={STUDIO_HUB.path}>Design Studio <ArrowRight aria-hidden size={13} /> {collection.name}</Link> : <span className={styles.eyebrow}>The Shotexa stationery studio</span>}
+        {collection ? (
+          <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
+            <Link href={STUDIO_HUB.path}>Design Studio</Link>
+            <ArrowRight aria-hidden size={13} />
+            <span aria-current="page">{collection.name}</span>
+          </nav>
+        ) : <span className={styles.eyebrow}>The Shotexa stationery studio</span>}
         <h1>{heading}</h1>
         <p>{collection?.lead ?? "Make something worth sending. Create your own greeting card, invitation or welcome poster with original, editable stationery."}</p>
         <div className={styles.heroActions}>
@@ -56,7 +62,7 @@ function StudioHero({ collection }: { collection?: SeasonalCollection }) {
 export function StudioHub() {
   return <>
     <PageStructuredData path={STUDIO_HUB.path} />
-    <SiteHeader primaryAction={{ href: "#collections", label: "Browse collections" }} />
+    <SiteHeader section="/design-studio" primaryAction={{ href: "#collections", label: "Browse collections" }} />
     <main className={styles.page}>
       <StudioHero />
       <section id="collections" className={styles.content}>
@@ -88,12 +94,12 @@ export function StudioCollectionPage({ collection }: { collection: SeasonalColle
   const related = STUDIO_COLLECTIONS.find(item => item.id !== collection.id)!;
   return <>
     <PageStructuredData path={collection.path} />
-    <SiteHeader primaryAction={{ href: "#designs", label: "Browse designs" }} />
+    <SiteHeader section="/design-studio" primaryAction={{ href: "#designs", label: "Browse designs" }} />
     <main className={styles.page}>
       <StudioHero collection={collection} />
       <div className={styles.content}>
         <section id="designs">
-          <div className={styles.sectionHeading}><h2>The {collection.name} collection</h2><p>{collection.deck}</p></div>
+          <div className={styles.sectionHeading}><div><h2>The {collection.name} collection</h2><p>{templates.length} designs · Choose one to open the editor</p></div><p>{collection.deck}</p></div>
           <StudioGallery name={collection.name} templates={templates} />
         </section>
         <section className={styles.make}>

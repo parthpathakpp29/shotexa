@@ -239,6 +239,9 @@
     overflow-x: clip;
     text-rendering: optimizeLegibility;
   }
+  main {
+    scroll-margin-top: 4.5rem;
+  }
   ::selection {
     background: var(--accent-soft);
     color: var(--ink);
