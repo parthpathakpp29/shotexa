@@ -19,12 +19,15 @@ export function useWorkspaceReady() {
   return useSyncExternalStore(subscribe, clientReady, serverReady);
 }
 
-export function Field({ label, children, hint }: { label: string; children: ReactElement<{ id?: string; "aria-describedby"?: string }>; hint?: string }) {
+type FieldControl = { id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
+export function Field({ label, children, hint, error }: { label: string; children: ReactElement<FieldControl>; hint?: string; error?: string }) {
   const id = useId();
+  const describedBy = [hint && id + "-hint", error && id + "-error"].filter(Boolean).join(" ") || undefined;
   return <div className="grid min-w-0 gap-1.5 text-sm font-medium">
     <label htmlFor={id}>{label}</label>
-    {cloneElement(children, { id, "aria-describedby": hint ? id + "-hint" : undefined })}
+    {cloneElement(children, { id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
     {hint && <span className={muted} id={id + "-hint"}>{hint}</span>}
+    {error && <span role="alert" className="text-sm text-error" id={id + "-error"}>{error}</span>}
   </div>;
 }
 
@@ -102,15 +105,17 @@ export function useLocalJob() {
   const active = useRef<AbortController | null>(null);
   const [progress, setProgress] = useState<{ fraction: number; message: string }>();
   const [message, setMessage] = useState("");
+  const [ready, setReady] = useState("");
   const [error, setError] = useState("");
   useEffect(() => () => { active.current?.abort(); }, []);
 
-  async function run<T>(work: (signal: AbortSignal, progress: JobProgress) => Promise<T>, options?: { track?: boolean; batch?: boolean; completed?(value: T): boolean }) {
+  async function run<T>(work: (signal: AbortSignal, progress: JobProgress) => Promise<T>, options?: { track?: boolean; batch?: boolean; completed?(value: T): boolean; ready?(value: T): string }) {
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
     setError("");
     setMessage("");
+    setReady("");
     setProgress({ fraction: 0, message: "Starting…" });
     const track = options?.track !== false;
     if (track) {
@@ -123,6 +128,7 @@ export function useLocalJob() {
       });
       controller.signal.throwIfAborted();
       if (track) trackAnalyticsEvent(options?.completed && !options.completed(value) ? "processing_failed" : "processing_completed");
+      setReady(options?.ready?.(value) ?? "");
       setMessage("Finished.");
       return value;
     } catch (cause) {
@@ -137,7 +143,9 @@ export function useLocalJob() {
     }
   }
 
-  return { run, progress, message, error, setError, cancel: () => active.current?.abort(), busy: Boolean(progress) };
+  /** Clears the last outcome once the settings or files it describes have changed. */
+  const reset = () => { setMessage(""); setReady(""); setError(""); };
+  return { run, reset, progress, message, ready, error, setError, cancel: () => active.current?.abort(), busy: Boolean(progress) };
 }
 
 export function JobStatus({ job }: { job: ReturnType<typeof useLocalJob> }) {
@@ -150,9 +158,15 @@ export function JobStatus({ job }: { job: ReturnType<typeof useLocalJob> }) {
       </div>
       <Button type="button" variant="secondary" onClick={job.cancel}>Cancel</Button>
     </div>}
-    {job.error && <p role="alert" className="rounded-md border border-line bg-surface-2 p-3 text-sm font-medium text-error">{job.error}</p>}
-    {!job.progress && job.message && <span role="status" className="sr-only">{job.message}</span>}
+    {job.error && <p role="alert" className="rounded-md border border-line bg-surface-2 p-3 text-sm font-medium text-error wrap-anywhere">{job.error}</p>}
+    {!job.progress && job.message && <p role="status" className={job.ready ? "text-sm font-medium text-ink" : "sr-only"}>{job.ready || job.message}</p>}
   </>;
+}
+
+/** On narrow screens results sit below the settings, so this points to them without moving focus. */
+export function ResultCue({ job, target }: { job: ReturnType<typeof useLocalJob>; target: string }) {
+  if (job.progress || !job.ready) return null;
+  return <a href={"#" + target} className="inline-flex min-h-11 items-center justify-center text-sm font-medium text-accent-ink underline underline-offset-4 md:hidden">View results</a>;
 }
 
 export function ZipDownload({ entries, name, disabled }: { entries: ArchiveEntry[]; name: string; disabled?: boolean }) {

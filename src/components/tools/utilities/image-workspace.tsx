@@ -1,16 +1,17 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- The source and result are private Blob URLs. */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PHOTO_ACCEPT } from "@/core/image-encode/photo-input";
 import { FORMAT_EXT, type OutputFormat } from "@/core/image-encode/formats";
 import type { ResizedImage, ResizeOptions } from "@/core/image-encode/advanced-resize";
-import { addLocalFiles, bytesLabel, control, DownloadButton, Field, FileDrop, FileList, JobStatus, muted, panel, rasterStage, useBlobUrl, useLocalJob, ZipDownload } from "./local-workspace";
+import { convertSizeEntry, formatSizeLimit, parseMaximumSize, type SizeUnit } from "@/core/size-limit";
+import { addLocalFiles, bytesLabel, control, DownloadButton, Field, FileDrop, FileList, JobStatus, muted, panel, rasterStage, ResultCue, useBlobUrl, useLocalJob, ZipDownload } from "./local-workspace";
 
 const defaults: ResizeOptions = {
   width: 100, height: 100, unit: "%", dpi: 300, ratio: null, mode: "fit", format: "jpeg", quality: 0.9,
-  minimum: 0, maximum: 0, reduceDimensions: false, background: "#ffffff",
+  minimum: 0, maximum: null, reduceDimensions: false, background: "#ffffff",
 };
 const presets: Record<string, Partial<ResizeOptions>> = {
   "Application photo · 600 × 600": { width: 600, height: 600, unit: "px", ratio: null, mode: "crop", format: "jpeg", maximum: 50_000 },
@@ -25,7 +26,7 @@ const modes = {
   crop: "Fill the exact box, trimming the edges around the centre.",
   stretch: "Fill the exact box by scaling each axis independently.",
 };
-type Result = { source: File; name: string; originalPreview?: Blob; value?: ResizedImage; error?: string };
+type Result = { source: File; name: string; originalPreview?: Blob; value?: ResizedImage; limited?: boolean; error?: string };
 
 export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
   const [files, setFiles] = useState<File[]>([]);
@@ -35,7 +36,12 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
   const [ratioMode, setRatioMode] = useState("unlocked");
   const [ratioWidth, setRatioWidth] = useState(4);
   const [ratioHeight, setRatioHeight] = useState(3);
-  const [bytesUnit, setBytesUnit] = useState(1000);
+  const [sizeUnit, setSizeUnit] = useState<SizeUnit>("KB");
+  const [maximumEntry, setMaximumEntry] = useState("");
+  const [maximumError, setMaximumError] = useState("");
+  const [limitsOpen, setLimitsOpen] = useState(false);
+  const maximumInput = useRef<HTMLInputElement>(null);
+  const bytesUnit = sizeUnit === "KB" ? 1000 : 1_000_000;
   const job = useLocalJob();
   const result = results[selected];
   const original = useBlobUrl(result?.originalPreview);
@@ -45,11 +51,30 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
   function update(patch: Partial<ResizeOptions>) {
     setOptions(prev => ({ ...prev, ...patch }));
     setResults([]);
+    job.reset();
+  }
+
+  function changeMaximum(entry: string) {
+    setMaximumEntry(entry);
+    setMaximumError("");
+    setResults([]);
+    job.reset();
   }
 
   async function start() {
     setResults([]);
     setSelected(0);
+    job.reset();
+    let maximum: number | null;
+    try {
+      maximum = parseMaximumSize(maximumEntry, sizeUnit);
+    } catch (cause) {
+      setMaximumError((cause as Error).message);
+      setLimitsOpen(true);
+      requestAnimationFrame(() => maximumInput.current?.focus());
+      return;
+    }
+    const limited = maximum !== null || options.minimum > 0;
     const values = await job.run(async (signal, progress) => {
       const engine = heic ? await import("@/core/conversion/native-heic") : await import("@/core/image-encode/resize-client");
       const next: Result[] = [];
@@ -59,14 +84,14 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
         const source = files[index];
         const name = source.name.replace(/\.[^.]+$/, "") + (heic ? "" : "-resized") + "." + FORMAT_EXT[options.format];
         try {
-          const settings = { ...options, ratio: ratioMode === "source" ? "source" as const : ratioMode === "custom" ? ratioWidth / ratioHeight : null };
+          const settings = { ...options, maximum, ratio: ratioMode === "source" ? "source" as const : ratioMode === "custom" ? ratioWidth / ratioHeight : null };
           const report = (fraction: number) => progress((index + fraction) / files.length, `Image ${index + 1} of ${files.length}`);
           const value = "convertNativeHeic" in engine
             ? await engine.convertNativeHeic(source, settings, signal, report)
             : await engine.resizeLocal(source, settings, signal, report);
           outputBytes += value.blob.size;
           if (outputBytes > 120_000_000) throw new Error("The outputs exceed the safe batch memory budget. Process fewer images.");
-          next.push({ source, name, originalPreview: heic ? undefined : source, value });
+          next.push({ source, name, originalPreview: heic ? undefined : source, value, limited });
         } catch (cause) {
           signal.throwIfAborted();
           next.push({ source, name, error: cause instanceof Error ? cause.message : "Could not encode this image." });
@@ -74,7 +99,12 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
       }
       if (next.every(row => row.error)) job.setError("No image could be processed. Check the file messages below.");
       return next;
-    }, { batch: files.length > 1, completed: values => values.some(row => row.value) });
+    }, { batch: files.length > 1, completed: values => values.some(row => row.value), ready: values => {
+      const encoded = values.flatMap(row => row.value ?? []);
+      const missed = encoded.filter(value => !value.meetsRange).length;
+      if (!encoded.length) return "";
+      return `${encoded.length} of ${values.length} ${values.length === 1 ? "image" : "images"} ready to download.${missed ? ` ${missed} outside the requested size range.` : ""}`;
+    } });
     if (values) setResults(values);
   }
 
@@ -82,14 +112,15 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
     <div className={panel + " grid content-start gap-4"}>
       <FileDrop multiple label={heic ? "Choose HEIC files" : "Choose images"} hint={heic ? "HEIC/HEIF still images · up to 12" : "JPEG, PNG or WebP · up to 12"} accept={heic ? ".heic,.heif,image/heic,image/heif" : PHOTO_ACCEPT}
         disabled={job.busy} onFiles={incoming => {
-          try { setFiles(addLocalFiles(files, incoming, 12)); setResults([]); job.setError(""); }
+          try { setFiles(addLocalFiles(files, incoming, 12)); setResults([]); job.reset(); }
           catch (cause) { job.setError((cause as Error).message); }
         }} />
+      {heic && <p className={muted}>Requires native HEIC image decoding, typically available in recent Safari on supported Apple devices.</p>}
       <fieldset disabled={job.busy} className="grid min-w-0 gap-4">
         {!heic && <>
           <Field label="Preset"><select className={control} defaultValue="" onChange={event => {
             const preset = presets[event.target.value];
-            if (preset) { update({ ...defaults, ...preset }); setRatioMode(preset.ratio === "source" ? "source" : "unlocked"); }
+            if (preset) { update({ ...defaults, ...preset }); changeMaximum(preset.maximum ? formatSizeLimit(preset.maximum, sizeUnit) : ""); if (preset.maximum) setLimitsOpen(true); setRatioMode(preset.ratio === "source" ? "source" : "unlocked"); }
           }}><option value="">Custom settings</option>{Object.keys(presets).map(name => <option key={name}>{name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Unit"><select className={control} value={options.unit} onChange={event => update({ unit: event.target.value as ResizeOptions["unit"] })}>
@@ -122,32 +153,39 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
           {options.format !== "png" && <Field label="Quality (%)"><input className={control} type="number" min={50} max={100} value={Math.round(options.quality * 100) || ""} onChange={event => update({ quality: Number(event.target.value) / 100 })} /></Field>}
           {options.format === "jpeg" && <Field label="JPEG background"><input className={control} type="color" value={options.background} onChange={event => update({ background: event.target.value })} /></Field>}
         </div>
-        {!heic && <details className="rounded-lg border border-line p-3" open={options.maximum > 0 || undefined}>
+        {!heic && <details className="rounded-lg border border-line p-3" open={limitsOpen} onToggle={event => setLimitsOpen(event.currentTarget.open)}>
           <summary className="cursor-pointer font-medium">File-size requirements</summary>
           <div className="mt-3 grid gap-3">
-            <div className="flex flex-wrap gap-1.5">{[20, 50, 100].map(target => <Button variant="secondary" key={target} onClick={() => { setBytesUnit(1000); update({ maximum: target * 1000, minimum: 0 }); }}>{target} KB</Button>)}</div>
+            <div className="flex flex-wrap gap-1.5">{[20, 50, 100].map(target => <Button variant="secondary" key={target} onClick={() => { setSizeUnit("KB"); update({ minimum: 0 }); changeMaximum(String(target)); }}>{target} KB</Button>)}</div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Minimum"><input className={control} type="number" min="0" step="any" value={options.minimum / bytesUnit || ""} placeholder="None" onChange={event => update({ minimum: Math.ceil(Number(event.target.value) * bytesUnit) })} /></Field>
-              <Field label="Maximum"><input className={control} type="number" min="0" step="any" value={options.maximum / bytesUnit || ""} placeholder="None" onChange={event => update({ maximum: Math.floor(Number(event.target.value) * bytesUnit) })} /></Field>
+              <Field label="Maximum" error={maximumError}><input ref={maximumInput} className={control} type="text" inputMode="decimal" autoComplete="off" value={maximumEntry} placeholder="None" onChange={event => changeMaximum(event.target.value)} /></Field>
             </div>
-            <Field label="File-size unit"><select className={control} value={bytesUnit} onChange={event => setBytesUnit(Number(event.target.value))}><option value={1000}>KB</option><option value={1_000_000}>MB</option></select></Field>
+            <Field label="File-size unit"><select className={control} value={sizeUnit} onChange={event => {
+              const next = event.target.value as SizeUnit;
+              const entry = convertSizeEntry(maximumEntry, sizeUnit, next);
+              setSizeUnit(next);
+              // An unchanged entry now means a different limit, so results for the old one no longer apply.
+              if (entry === maximumEntry && entry.trim()) changeMaximum(entry);
+              else setMaximumEntry(entry);
+            }}><option value="KB">KB</option><option value="MB">MB</option></select></Field>
             <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={options.reduceDimensions} onChange={event => update({ reduceDimensions: event.target.checked })} />Allow smaller dimensions to meet the maximum</label>
           </div>
         </details>}
       </fieldset>
       <Button variant="dark" disabled={!files.length || job.busy} onClick={() => void start()}>{heic ? "Convert images" : "Resize images"}</Button>
+      <ResultCue job={job} target="image-results" />
     </div>
-    <section aria-label="Image results" className={panel + " grid content-start gap-4"}>
+    <section id="image-results" aria-label="Image results" className={panel + " grid scroll-mt-20 content-start gap-4"}>
       <h2 className="t-h3">Images and results</h2>
-      {heic && <p className={muted}>Requires native HEIC image decoding, typically available in recent Safari on supported Apple devices.</p>}
-      <fieldset disabled={job.busy} className="min-w-0"><FileList files={files} onRemove={index => { setFiles(files.filter((_, i) => i !== index)); setResults([]); }} /></fieldset>
+      <fieldset disabled={job.busy} className="min-w-0"><FileList files={files} onRemove={index => { setFiles(files.filter((_, i) => i !== index)); setResults([]); job.reset(); }} /></fieldset>
       <JobStatus job={job} />
       {results.length > 0 ? <>
         <ul className="grid gap-2">
           {results.map((row, index) => <li key={index} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-2">
             <div className="min-w-0 flex-1">
               <button type="button" aria-pressed={selected === index} className="min-h-9 max-w-full break-all text-left text-sm font-semibold text-accent-ink underline underline-offset-4" onClick={() => setSelected(index)}>{row.source.name}</button>
-              {row.value && <p className={muted}>{row.value.width} × {row.value.height} px · {row.value.blob.size.toLocaleString("en-US")} bytes · {row.value.meetsRange ? options.maximum || options.minimum ? "Within size requirements" : "Ready" : "Outside requested size range"}{row.value.dimensionReduced ? " · dimensions reduced" : ""}</p>}
+              {row.value && <p className={row.value.meetsRange ? muted : "text-sm leading-relaxed text-error"}>{row.value.width} × {row.value.height} px · {row.value.blob.size.toLocaleString("en-US")} bytes · {row.value.meetsRange ? row.limited ? "Within size requirements" : "Ready" : "Outside requested size range"}{row.value.dimensionReduced ? " · dimensions reduced" : ""}</p>}
               {row.error && <p className="text-sm text-error">{row.error}</p>}
             </div>
             {row.value && <DownloadButton blob={row.value.blob} name={row.name} />}

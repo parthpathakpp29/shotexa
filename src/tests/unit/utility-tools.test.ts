@@ -11,7 +11,7 @@ import { loadLocalDocument, mergeLocalDocuments } from "@/core/pdf/local-documen
 import { photoPageLayout } from "@/core/pdf/image-document";
 import { buildPayload, emptyPayload, parseQrCsv, webDestination } from "@/core/qr/payload";
 
-const defaults: ResizeOptions = { width: 600, height: 400, unit: "px", dpi: 300, ratio: null, mode: "fit", format: "jpeg", quality: 0.9, minimum: 0, maximum: 0, reduceDimensions: false, background: "#fff" };
+const defaults: ResizeOptions = { width: 600, height: 400, unit: "px", dpi: 300, ratio: null, mode: "fit", format: "jpeg", quality: 0.9, minimum: 0, maximum: null, reduceDimensions: false, background: "#fff" };
 
 describe("advanced resize planning", () => {
   it("converts print measures and applies a specified aspect ratio", () => {

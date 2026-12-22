@@ -27,7 +27,7 @@ python3 - <<'PY'
 import os
 from urllib.error import HTTPError
 from urllib.request import urlopen
-routes=['/heic-to-jpg','/heic-to-png','/share','/share/manage']
+routes=['/heic-to-png','/share','/share/manage']
 if os.environ['GROUP'] != 'spikes': routes += ['/spikes/ocr','/spikes/pdf','/spikes/metadata','/spikes/stitch','/spikes/memory']
 for route in routes:
     try: r=urlopen(os.environ['E2E_BASE_URL']+route)
@@ -35,6 +35,13 @@ for route in routes:
     assert r.status == 404, (route,r.status)
     assert 'noindex' in r.read().decode().lower(), route
     print('PASS 404/noindex:',route)
+# The native-decoder HEIC converter is a public V3 tool. A bundled decoder is still refused by postbuild.
+page=urlopen(os.environ['E2E_BASE_URL']+'/heic-to-jpg')
+html=page.read().decode()
+assert page.status == 200
+assert '<link rel="canonical" href="https://shotexa.com/heic-to-jpg"' in html
+assert 'HEIC to JPG Converter' in html
+print('PASS 200/canonical: /heic-to-jpg')
 PY
 args=()
 case "$GROUP" in

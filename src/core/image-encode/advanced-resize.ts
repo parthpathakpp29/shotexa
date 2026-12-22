@@ -19,7 +19,8 @@ export interface ResizeOptions {
   format: OutputFormat;
   quality: number;
   minimum: number;
-  maximum: number;
+  /** Whole bytes, or null when no maximum was requested. */
+  maximum: number | null;
   reduceDimensions: boolean;
   background: string;
 }
@@ -69,14 +70,15 @@ export async function resizeBitmap(
   const initial = resizeBox(original, options);
   const { minimum, maximum, format, quality } = options;
   if (!Number.isFinite(quality) || quality < 0.5 || quality > 1) throw new Error("Choose an image quality between 50 and 100%.");
-  if (![minimum, maximum].every(value => Number.isSafeInteger(value) && value >= 0) || (maximum > 0 && minimum > maximum)) {
+  const validMaximum = maximum === null || (Number.isSafeInteger(maximum) && maximum > 0 && minimum <= maximum);
+  if (!Number.isSafeInteger(minimum) || minimum < 0 || !validMaximum) {
     throw new Error("Enter a valid size range. The minimum must be at or below the maximum.");
   }
   const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(1, 1) : document.createElement("canvas");
-  const count = options.reduceDimensions && maximum > 0 ? 4 : 1;
+  const count = options.reduceDimensions && maximum !== null ? 4 : 1;
   let nearest: ResizedImage | undefined;
   let box = initial;
-  const distance = (size: number) => size < minimum ? minimum - size : maximum > 0 && size > maximum ? size - maximum : 0;
+  const distance = (size: number) => size < minimum ? minimum - size : maximum !== null && size > maximum ? size - maximum : 0;
   try {
     for (let round = 0; round < count; round++) {
       signal?.throwIfAborted();
@@ -101,8 +103,8 @@ export async function resizeBitmap(
         return bytes;
       };
       let smallest = Infinity;
-      if (format !== "png" && (maximum || minimum)) {
-        await searchTargetSize(maximum || Number.MAX_SAFE_INTEGER, quality, async q => {
+      if (format !== "png" && (maximum !== null || minimum)) {
+        await searchTargetSize(maximum ?? Number.MAX_SAFE_INTEGER, quality, async q => {
           const bytes = await encode(q);
           smallest = Math.min(smallest, bytes);
           return bytes;
@@ -110,7 +112,7 @@ export async function resizeBitmap(
       } else {
         smallest = await encode(quality);
       }
-      if (nearest?.meetsRange || smallest <= maximum || !maximum || round === count - 1) break;
+      if (nearest?.meetsRange || maximum === null || smallest <= maximum || round === count - 1) break;
       const scale = Math.min(0.87, Math.max(0.32, Math.sqrt(maximum / smallest) * 0.93));
       const smaller = { width: Math.max(1, Math.floor(box.width * scale)), height: Math.max(1, Math.floor(box.height * scale)) };
       if (smaller.width === box.width && smaller.height === box.height) break;

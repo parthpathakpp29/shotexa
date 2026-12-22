@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, RotateCw } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { PHOTO_ACCEPT } from "@/core/image-encode/photo-input";
@@ -9,9 +9,12 @@ import { PDF_ACCEPT, MAX_DOCUMENT_PAGES } from "@/core/pdf/local-documents";
 import type { CompressedDocument, CompressionOptions } from "@/core/pdf/compress-document";
 import type { PhotoPage, PhotoPdfOptions } from "@/core/pdf/image-document";
 import type { MergePage } from "@/core/pdf/local-documents";
+import { BatchError, prepareBatch } from "@/core/pdf/batch-intake";
+import { convertSizeEntry, formatSizeLimit, parseMaximumSize, type SizeUnit } from "@/core/size-limit";
 import { trackAnalyticsEvent } from "@/lib/analytics";
-import { addLocalFiles, bytesLabel, control, DownloadButton, Field, FileDrop, FileList, JobStatus, muted, PageOrder, PageThumbnail, panel, useLocalJob, ZipDownload } from "./local-workspace";
+import { addLocalFiles, bytesLabel, control, DownloadButton, Field, FileDrop, FileList, JobStatus, muted, PageOrder, PageThumbnail, panel, ResultCue, useLocalJob, ZipDownload } from "./local-workspace";
 
+const pageCount = (count: number) => `${count} ${count === 1 ? "page" : "pages"}`;
 type PdfResult = { blob: Blob; name: string; pages: number; note?: string };
 
 function PdfPreview({ file, label }: { file?: Blob; label: string }) {
@@ -41,12 +44,12 @@ function PdfOutput({ result }: { result?: PdfResult }) {
   const router = useRouter();
   const job = useLocalJob();
   if (!result) return null;
-  return <section aria-label="PDF output" className={panel + " grid gap-3"}>
+  return <section id="pdf-output" aria-label="PDF output" className={panel + " grid scroll-mt-20 gap-3"}>
     <div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
       <PdfPreview file={result.blob} label="Result" />
       <div className="min-w-0">
         <h2 className="t-h3">PDF ready</h2>
-        <p className={muted}>{result.pages} {result.pages === 1 ? "page" : "pages"} · {bytesLabel(result.blob.size)} · {result.blob.size.toLocaleString("en-US")} bytes</p>
+        <p className={muted}>{pageCount(result.pages)} · {bytesLabel(result.blob.size)} · {result.blob.size.toLocaleString("en-US")} bytes</p>
         {result.note && <p className={muted}>{result.note}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           <DownloadButton blob={result.blob} name={result.name}>Download PDF</DownloadButton>
@@ -77,9 +80,14 @@ export function PdfCompressor() {
   const [selection, setSelection] = useState(0);
   const [mode, setMode] = useState<CompressionOptions["mode"]>("structure");
   const [quality, setQuality] = useState(0.8);
-  const [target, setTarget] = useState(0);
-  const [unit, setUnit] = useState(1000);
+  const [targetEntry, setTargetEntry] = useState("");
+  const [targetError, setTargetError] = useState("");
+  const [appliedTarget, setAppliedTarget] = useState<number | null>(null);
+  const [unit, setUnit] = useState<SizeUnit>("KB");
+  const targetInput = useRef<HTMLInputElement>(null);
   const job = useLocalJob();
+  function clearResults() { setRows([]); job.reset(); }
+  function changeTarget(entry: string) { setTargetEntry(entry); setTargetError(""); clearResults(); }
   useEffect(() => {
     let active = true;
     void import("@/core/pdf/document-client").then(({ takeTransfer }) => {
@@ -90,10 +98,19 @@ export function PdfCompressor() {
     return () => { active = false; };
   }, []);
   async function run() {
-    setRows([]);
+    clearResults();
     setSelection(0);
+    let target: number | null;
+    try {
+      target = parseMaximumSize(targetEntry, unit);
+    } catch (cause) {
+      setTargetError((cause as Error).message);
+      requestAnimationFrame(() => targetInput.current?.focus());
+      return;
+    }
+    setAppliedTarget(target);
     const results = await job.run(async (signal, progress) => {
-      if (target < 0 || !Number.isSafeInteger(target) || quality < 0.5 || quality > 1) throw new Error("Choose a valid file-size budget and quality between 50 and 100.");
+      if (quality < 0.5 || quality > 1) throw new Error("Choose a quality between 50 and 100.");
       const { compressPdf } = await import("@/core/pdf/document-client");
       const output: CompressionRow[] = [];
       let retained = 0;
@@ -112,38 +129,55 @@ export function PdfCompressor() {
       }
       if (output.every(row => row.error)) job.setError("No document could be optimized. Check the messages for each file.");
       return output;
-    }, { batch: files.length > 1, completed: values => values.some(row => row.result) });
+    }, { batch: files.length > 1, completed: values => values.some(row => row.result), ready: values => {
+      const finished = values.flatMap(row => row.result ?? []);
+      const missed = target === null ? 0 : finished.filter(result => result.blob.size > target).length;
+      if (!finished.length) return "";
+      return `${finished.length} of ${values.length} ${values.length === 1 ? "PDF" : "PDFs"} ready to download.${missed ? ` ${missed} above the target size.` : ""}`;
+    } });
     if (results) setRows(results);
   }
   const selected = rows[selection];
   return <div className="grid items-start gap-4 md:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
     <div className={panel + " grid content-start gap-4"}>
       <FileDrop multiple label="Choose PDF files" hint="Unsigned, unencrypted PDFs · up to 8" accept={PDF_ACCEPT} disabled={job.busy} onFiles={incoming => {
-        try { setFiles(addLocalFiles(files, incoming, 8)); setRows([]); setSelection(0); job.setError(""); }
+        try { setFiles(addLocalFiles(files, incoming, 8)); clearResults(); setSelection(0); }
         catch (error) { job.setError((error as Error).message); }
       }} />
       <fieldset disabled={job.busy} className="grid min-w-0 gap-4">
         <Field label="Compression mode" hint={mode === "structure" ? "Rewrite PDF objects while retaining page content and image quality." : "Re-encode compatible JPEG images. Fine image detail may change."}>
-          <select className={control} value={mode} onChange={event => { setMode(event.target.value as CompressionOptions["mode"]); setRows([]); }}>
+          <select className={control} value={mode} onChange={event => { setMode(event.target.value as CompressionOptions["mode"]); clearResults(); }}>
             <option value="structure">Optimize structure</option><option value="images">Recompress embedded JPEGs</option>
           </select>
         </Field>
         {mode === "images" && <Field label="JPEG quality ceiling (%)" hint="If needed for a target, the compressor can try 50% quality.">
-          <input type="number" className={control} min={50} max={100} value={Math.round(quality * 100) || ""} onChange={event => { setQuality(Number(event.target.value) / 100); setRows([]); }} />
+          <input type="number" className={control} min={50} max={100} value={Math.round(quality * 100) || ""} onChange={event => { setQuality(Number(event.target.value) / 100); clearResults(); }} />
         </Field>}
         <div className="flex flex-wrap gap-1.5" aria-label="PDF target presets">
-          {targetChoices.map(bytes => <Button key={bytes} variant="secondary" aria-pressed={target === bytes} onClick={() => { setTarget(bytes); setUnit(bytes >= 1_000_000 ? 1_000_000 : 1000); setRows([]); }}>{bytes >= 1_000_000 ? `${bytes / 1_000_000} MB` : `${bytes / 1000} KB`}</Button>)}
+          {targetChoices.map(bytes => <Button key={bytes} variant="secondary" aria-pressed={formatSizeLimit(bytes, unit) === targetEntry} onClick={() => {
+            const next = bytes >= 1_000_000 ? "MB" : "KB";
+            setUnit(next);
+            changeTarget(formatSizeLimit(bytes, next));
+          }}>{bytes >= 1_000_000 ? `${bytes / 1_000_000} MB` : `${bytes / 1000} KB`}</Button>)}
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Maximum size"><input className={control} type="number" min="0" step="any" value={target / unit || ""} placeholder="Optional" onChange={event => { setTarget(Math.floor(Number(event.target.value) * unit)); setRows([]); }} /></Field>
-          <Field label="Size unit"><select className={control} value={unit} onChange={event => setUnit(Number(event.target.value))}><option value={1000}>KB</option><option value={1_000_000}>MB</option></select></Field>
+          <Field label="Maximum size" error={targetError}><input ref={targetInput} className={control} type="text" inputMode="decimal" autoComplete="off" value={targetEntry} placeholder="Optional" onChange={event => changeTarget(event.target.value)} /></Field>
+          <Field label="Size unit"><select className={control} value={unit} onChange={event => {
+            const next = event.target.value as SizeUnit;
+            const entry = convertSizeEntry(targetEntry, unit, next);
+            setUnit(next);
+            // An unchanged entry now means a different limit, so results for the old one no longer apply.
+            if (entry === targetEntry && entry.trim()) changeTarget(entry);
+            else setTargetEntry(entry);
+          }}><option value="KB">KB</option><option value="MB">MB</option></select></Field>
         </div>
       </fieldset>
       <Button variant="dark" disabled={job.busy || !files.length} onClick={() => void run()}>Compress PDFs</Button>
+      <ResultCue job={job} target="compression-results" />
     </div>
-    <section aria-label="Compression results" className={panel + " grid content-start gap-4"}>
+    <section id="compression-results" aria-label="Compression results" className={panel + " grid scroll-mt-20 content-start gap-4"}>
       <h2 className="t-h3">Documents and results</h2>
-      <fieldset disabled={job.busy} className="min-w-0"><FileList files={files} onRemove={index => { setFiles(files.filter((_, i) => i !== index)); setRows([]); setSelection(0); }} /></fieldset>
+      <fieldset disabled={job.busy} className="min-w-0"><FileList files={files} onRemove={index => { setFiles(files.filter((_, i) => i !== index)); clearResults(); setSelection(0); }} /></fieldset>
       <JobStatus job={job} />
       {rows.length > 0 && <ul className="grid gap-2">
         {rows.map(({ file, name, result, error }, index) => <li key={index} className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2">
@@ -151,8 +185,8 @@ export function PdfCompressor() {
             <button type="button" className="min-h-9 max-w-full break-all text-left text-sm font-semibold text-accent-ink underline underline-offset-4" aria-pressed={selection === index} onClick={() => setSelection(index)}>{file.name}</button>
             {result && <>
               <p className={muted}>{bytesLabel(file.size)} → {bytesLabel(result.blob.size)} · {(100 * (1 - result.blob.size / file.size)).toFixed(1)}% reduction</p>
-              <p className={muted}>{result.blob.size.toLocaleString("en-US")} bytes · {result.pages} pages · {result.reusedOriginal ? "Original is smallest" : result.recompressed ? `${result.recompressed} JPEG streams recompressed` : "Structure optimized"}</p>
-              {target > 0 && <p className={muted}>{result.blob.size <= target ? "Within target size" : "Above target. Try JPEG recompression, fewer pages or a lower-resolution source scan."}</p>}
+              <p className={muted}>{result.blob.size.toLocaleString("en-US")} bytes · {pageCount(result.pages)} · {result.reusedOriginal ? "Original is smallest" : result.recompressed ? `${result.recompressed} JPEG ${result.recompressed === 1 ? "stream" : "streams"} recompressed` : "Structure optimized"}</p>
+              {appliedTarget !== null && <p className={result.blob.size <= appliedTarget ? muted : "text-sm leading-relaxed text-error"}>{result.blob.size <= appliedTarget ? "Within target size" : "Above target. Try JPEG recompression, fewer pages or a lower-resolution source scan."}</p>}
             </>}
             {error && <p className="text-sm text-error">{error}</p>}
           </div>
@@ -176,19 +210,19 @@ export function PdfMerge() {
   const [pages, setPages] = useState<MergeItem[]>([]);
   const [result, setResult] = useState<PdfResult>();
   const job = useLocalJob();
-  function change(value: MergeItem[]) { setPages(value); setResult(undefined); }
+  function change(value: MergeItem[]) { setPages(value); setResult(undefined); job.reset(); }
   async function add(files: File[]) {
     if (!files.length) return;
     const loaded = await job.run(async (signal, progress) => {
-      addLocalFiles([...new Set(pages.map(page => page.file))], files, 12);
       const [{ openPdf }, { documentThumbnail }, { loadLocalDocument }] = await Promise.all([
         import("@/core/conversion/pdf-images"), import("@/core/pdf/document-client"), import("@/core/pdf/local-documents"),
       ]);
-      const next: MergeItem[] = [];
-      for (const [i, file] of files.entries()) {
-        signal.throwIfAborted();
+      let total = pages.length;
+      const batch = await prepareBatch(files, pages.length, signal, async (file, i) => {
+        const next: MergeItem[] = [];
         const { pages: count } = await loadLocalDocument(file, signal, "merge");
-        if (pages.length + next.length + count > MAX_DOCUMENT_PAGES) throw new Error("The workspace can hold up to 80 pages. Remove some pages first.");
+        total += count;
+        if (total > MAX_DOCUMENT_PAGES) throw new BatchError("The workspace can hold up to 80 pages. Remove some pages first.");
         const source = await openPdf(file, { signal, strict: true });
         try {
           for (let page = 1; page <= source.numPages; page++) {
@@ -198,8 +232,9 @@ export function PdfMerge() {
             progress((i + page / source.numPages) / files.length, `Loading PDF ${i + 1} of ${files.length}`);
           }
         } finally { await source.destroy(); }
-      }
-      return next;
+        return next;
+      }, () => { addLocalFiles([...new Set(pages.map(page => page.file))], files, 12); });
+      return batch.flat();
     }, { track: false });
     if (loaded) change([...pages, ...loaded]);
   }
@@ -209,16 +244,18 @@ export function PdfMerge() {
         <FileDrop multiple label="Add PDFs" hint="Add at least two documents · 80 pages total" accept={PDF_ACCEPT} disabled={job.busy} onFiles={files => void add(files)} />
         <Button variant="dark" disabled={job.busy || new Set(pages.map(page => page.file)).size < 2} onClick={async () => {
           setResult(undefined);
+          const count = pages.length;
           const blob = await job.run(async (signal, progress) => {
             const [{ mergeLocalDocuments }, { validatePdf }] = await Promise.all([import("@/core/pdf/local-documents"), import("@/core/pdf/document-client")]);
             const output = await mergeLocalDocuments(pages, signal, progress);
             await validatePdf(output, pages.length, signal);
             return output;
-          }, { batch: true });
-          if (blob) setResult({ blob, name: "merged.pdf", pages: pages.length });
+          }, { batch: true, ready: () => `PDF ready to download · ${pageCount(count)}.` });
+          if (blob) setResult({ blob, name: "merged.pdf", pages: count });
         }}>Merge PDFs</Button>
       </div>
       <JobStatus job={job} />
+      <ResultCue job={job} target="pdf-output" />
       <p className={muted}>Page text stays searchable. Document bookmarks and internal destinations may be lost. Signed files and interactive forms are unsupported.</p>
       {pages.length > 0 && <fieldset disabled={job.busy} className={job.busy ? "pointer-events-none min-w-0" : "min-w-0"}>
         <legend className="mb-2 text-sm font-semibold">{pages.length} selected pages</legend>
@@ -237,11 +274,42 @@ export function ImageToPdf() {
   const [settings, setSettings] = useState(basePhotoOptions);
   const [result, setResult] = useState<PdfResult>();
   const job = useLocalJob();
+  // Adding files reports next to the picker. Page previews and exports report beside the pages.
+  const intake = useLocalJob();
+  const busy = job.busy || intake.busy;
 
+  function clearResult() { setResult(undefined); job.reset(); }
   function change(options: Partial<PhotoPdfOptions>) {
     setSettings(old => ({ ...old, ...options }));
     setPages(old => old.map(page => ({ ...page, preview: undefined })));
-    setResult(undefined);
+    clearResult();
+    intake.reset();
+  }
+  async function add(files: File[]) {
+    if (!files.length || busy) return;
+    const next = await intake.run(async (signal, progress) => {
+      const { photoPageLayout, previewPhotoPage } = await import("@/core/pdf/image-document");
+      const total = files.length + pages.length;
+      const added = await prepareBatch(files, pages.length, signal, async (file, index): Promise<PhotoItem> => {
+        const item = { id: crypto.randomUUID(), file, rotation: 0, label: file.name };
+        const preview = await previewPhotoPage(item, settings, signal);
+        progress((index + 1) / total, `Preparing preview ${index + 1} of ${files.length}`);
+        return { ...item, preview };
+      }, () => {
+        addLocalFiles(pages.map(page => page.file), files, 24);
+        photoPageLayout(1000, 1000, settings);
+      });
+      const kept: PhotoItem[] = [];
+      for (const [index, page] of pages.entries()) {
+        signal.throwIfAborted();
+        kept.push({ ...page, preview: page.preview ?? await previewPhotoPage(page, settings, signal) });
+        progress((files.length + index + 1) / total, "Refreshing page previews");
+      }
+      return [...kept, ...added];
+    }, { track: false });
+    if (!next) return;
+    setPages(next);
+    clearResult();
   }
   async function previews(items: PhotoItem[]) {
     const next = await job.run(async (signal, progress) => {
@@ -259,10 +327,11 @@ export function ImageToPdf() {
   }
   async function build() {
     setResult(undefined);
+    intake.reset();
     const output = await job.run(async (signal, progress) => {
       const { createPhotoDocument } = await import("@/core/pdf/image-document");
       return createPhotoDocument(pages, settings, signal, progress);
-    }, { batch: pages.length > 1 });
+    }, { batch: pages.length > 1, ready: () => `PDF ready to download · ${pageCount(pages.length)}.` });
     if (output) setResult({ blob: output.blob, name: "images.pdf", pages: pages.length, note: settings.searchable ? output.textFound ? "English OCR text layer included. Review recognized text in a PDF reader." : "OCR did not find readable text." : undefined });
   }
   const booleanOption = (key: "grayscale" | "searchable", label: ReactNode) =>
@@ -270,15 +339,9 @@ export function ImageToPdf() {
   return <div className="grid gap-4">
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
       <div className={panel + " grid content-start gap-4"}>
-        <FileDrop multiple label="Add images" hint="JPEG, PNG, WebP · up to 24" accept={PHOTO_ACCEPT} disabled={job.busy} onFiles={incoming => {
-          try {
-            if (!incoming.length) return;
-            addLocalFiles(pages.map(page => page.file), incoming, 24);
-            setResult(undefined);
-            void previews([...pages, ...incoming.map(file => ({ id: crypto.randomUUID(), file, rotation: 0, label: file.name }))]);
-          } catch (error) { job.setError((error as Error).message); }
-        }} />
-        <fieldset disabled={job.busy} className="grid min-w-0 gap-4">
+        <FileDrop multiple label="Add images" hint="JPEG, PNG, WebP · up to 24" accept={PHOTO_ACCEPT} disabled={busy} onFiles={incoming => void add(incoming)} />
+        <JobStatus job={intake} />
+        <fieldset disabled={busy} className="grid min-w-0 gap-4">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Paper"><select value={settings.paper} className={control} onChange={event => change({ paper: event.target.value as PhotoPdfOptions["paper"] })}>
               <option value="a4">A4</option><option value="a3">A3</option><option value="letter">Letter</option><option value="original">Original</option><option value="custom">Custom</option>
@@ -298,18 +361,19 @@ export function ImageToPdf() {
           </select></Field>
           <div>{booleanOption("grayscale", "Grayscale document enhancement")}{booleanOption("searchable", "Searchable text (English OCR)")}</div>
         </fieldset>
-        <Button variant="dark" disabled={job.busy || !pages.length} onClick={() => void build()}>Create PDF</Button>
+        <Button variant="dark" disabled={busy || !pages.length} onClick={() => void build()}>Create PDF</Button>
+        <ResultCue job={job} target="pdf-output" />
       </div>
       <section aria-label="Document pages" className={panel + " grid content-start gap-3"}>
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="t-h3">Pages</h2>
-          {pages.some(page => !page.preview) && <Button variant="secondary" disabled={job.busy} onClick={() => void previews(pages)}>Refresh previews</Button>}
+          {pages.some(page => !page.preview) && <Button variant="secondary" disabled={busy} onClick={() => void previews(pages)}>Refresh previews</Button>}
         </div>
         <JobStatus job={job} />
         {!pages.length && <p className={muted}>Add images to review your page order and layout.</p>}
-        <fieldset disabled={job.busy} className={job.busy ? "pointer-events-none min-w-0" : "min-w-0"}>
-          <PageOrder pages={pages} onChange={items => { setPages(items); setResult(undefined); }} actions={page =>
+        <fieldset disabled={busy} className={busy ? "pointer-events-none min-w-0" : "min-w-0"}>
+          <PageOrder pages={pages} onChange={items => { setPages(items); clearResult(); }} actions={page =>
             <Button variant="ghost" aria-label={`Rotate ${page.label}`} className="min-h-11 min-w-11 p-0" onClick={() => {
-              setResult(undefined);
+              clearResult();
               void previews(pages.map(item => item.id === page.id ? { ...item, rotation: (item.rotation + 90) % 360, preview: undefined } : item));
             }}><RotateCw aria-hidden className="size-4" /></Button>} />
         </fieldset>

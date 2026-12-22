@@ -193,7 +193,7 @@ test("embedded JPEG recompression saves bytes without rasterizing the page", asy
   await page.getByLabel("Compression mode").selectOption("images");
   await page.getByLabel("JPEG quality ceiling (%)").fill("55");
   await page.getByRole("button", { name: "Compress PDFs", exact: true }).click();
-  await expect(page.getByText(/1 JPEG streams recompressed/)).toBeVisible();
+  await expect(page.getByText(/1 JPEG stream recompressed/)).toBeVisible();
   const output = await file(page, page.getByRole("button", { name: "Download", exact: true }));
   expect(output.bytes.length).toBeLessThan(buffer.length * 0.8);
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");

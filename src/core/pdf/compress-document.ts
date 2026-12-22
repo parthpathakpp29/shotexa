@@ -3,7 +3,7 @@ import { encodeCanvas } from "@/core/image-encode/encode";
 import { readImageSize } from "@/core/image/image-size";
 import { loadLocalDocument, saveLocalPdf } from "./local-documents";
 
-export interface CompressionOptions { mode: "structure" | "images"; quality: number; target: number }
+export interface CompressionOptions { mode: "structure" | "images"; quality: number; /** Whole bytes, or null when no maximum was requested. */ target: number | null }
 export interface CompressedDocument { blob: Blob; pages: number; recompressed: number; reusedOriginal: boolean }
 
 function hasProfileOrOrientation(bytes: Uint8Array) {
@@ -76,12 +76,14 @@ async function recompressImages(doc: PDFDocument, quality: number, signal: Abort
 }
 
 export async function compressLocalDocument(file: File, options: CompressionOptions, signal: AbortSignal | undefined, progress: (fraction: number) => void): Promise<CompressedDocument> {
+  const { target } = options;
+  if (target !== null && (!Number.isSafeInteger(target) || target <= 0)) throw new Error("Enter a valid maximum size of at least 1 byte.");
   const { doc, pages } = await loadLocalDocument(file, signal);
   const structural = await saveLocalPdf(doc, signal);
   const best = structural.size < file.size ? structural : file;
   progress(0.35);
-  if (options.mode !== "images" || (options.target > 0 && best.size <= options.target)) return { blob: best, pages, recompressed: 0, reusedOriginal: best === file };
-  const qualities = options.target > 0 && options.quality > 0.5 ? [options.quality, 0.5] : [options.quality];
+  if (options.mode !== "images" || (target !== null && best.size <= target)) return { blob: best, pages, recompressed: 0, reusedOriginal: best === file };
+  const qualities = target !== null && options.quality > 0.5 ? [options.quality, 0.5] : [options.quality];
   let result = { blob: best, pages, recompressed: 0, reusedOriginal: best === file };
   for (const [index, quality] of qualities.entries()) {
     const candidate = index === 0 ? doc : (await loadLocalDocument(file, signal)).doc;
@@ -90,7 +92,7 @@ export async function compressLocalDocument(file: File, options: CompressionOpti
       const blob = await saveLocalPdf(candidate, signal);
       if (blob.size < result.blob.size) result = { blob, pages, recompressed, reusedOriginal: false };
     }
-    if (options.target > 0 && result.blob.size <= options.target) break;
+    if (target !== null && result.blob.size <= target) break;
   }
   return result;
 }

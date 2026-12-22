@@ -354,6 +354,8 @@ Do not add these to V1 unless explicitly requested later:
 
 AI/private-data detection can be considered after launch.
 
+**V3 update, 22 December 2026:** the owner explicitly approved a bounded set of image, PDF, QR and native-decoder HEIC utilities. It supersedes the HEIC, generic PDF and generic image exclusions above for those pages only. See [V3 owner decisions](v3/OWNER-DECISIONS.md). Every other exclusion still applies.
+
 ---
 
 # 7. V1 INFRASTRUCTURE — IMPORTANT

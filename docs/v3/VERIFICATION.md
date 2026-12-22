@@ -1,5 +1,7 @@
 # Shotexa V3 implementation and verification
 
+> **Status, 22 December 2026:** the results below describe the original V3 candidate before remediation. Later corrections and constraints are in [OWNER-DECISIONS.md](OWNER-DECISIONS.md), and the results for the remediated commit are in the remediation report kept outside this repository. Production stays NO-GO while [PHYSICAL-ACCEPTANCE.md](PHYSICAL-ACCEPTANCE.md) is open.
+
 The local candidate is in `D:\shotexa\.v3-candidate` on `codex/shotexa-v3`, based on `44bfd706e4b50ac451e10bd7ab1840d2edd46c4b`. This base includes the previous screenshot, Design Studio and Wedding Studio workflows. The original checkout still reports its 225 existing dirty entries when the new candidate directory is excluded. The preview is bound to localhost and built with `SHOTEXA_NOINDEX=1`.
 
 ## Implemented routes

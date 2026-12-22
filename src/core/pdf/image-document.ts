@@ -5,6 +5,7 @@ import { FIT_PT_PER_PX, PAPER } from "./geometry";
 import { assemblePdf, type EncodedPage } from "./render-pdf";
 import { searchableSourceFromResult, type SearchableTextSource } from "./searchable-text";
 import { validatePdf } from "./document-client";
+import { BatchError } from "./batch-intake";
 
 export interface PhotoPage { file: File; rotation: number }
 export interface PhotoPdfOptions {
@@ -31,7 +32,7 @@ export function photoPageLayout(width: number, height: number, options: PhotoPdf
   const landscape = options.orientation === "landscape" || (options.orientation === "auto" && width > height);
   if (options.paper !== "original" && (paper.w > paper.h) !== landscape) paper = { w: paper.h, h: paper.w };
   if (![paper.w, paper.h, margin].every(Number.isFinite) || margin < 0 || Math.min(paper.w, paper.h) <= margin * 2 || Math.max(paper.w, paper.h) > 14_400) {
-    throw new Error("Check the paper dimensions and margins. Margins must leave space for the image.");
+    throw new BatchError("Check the paper dimensions and margins. Margins must leave space for the image.");
   }
   const density = options.paper === "original" ? PX_PER_PT : PAPER_DENSITY;
   return { paper, width: Math.round(paper.w * density), height: Math.round(paper.h * density), margin: Math.round(margin * density) };
@@ -58,7 +59,7 @@ async function rasterizePhoto(page: PhotoPage, options: PhotoPdfOptions, signal:
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const innerW = canvas.width - 2 * margin;
     const innerH = canvas.height - 2 * margin;
-    if (innerW <= 0 || innerH <= 0) throw new Error("Reduce the margins for this page size.");
+    if (innerW <= 0 || innerH <= 0) throw new BatchError("Reduce the margins for this page size.");
     const factor = options.fit === "fill" ? Math.max(innerW / width, innerH / height) : Math.min(innerW / width, innerH / height);
     const drawW = options.fit === "stretch" ? innerW : width * factor;
     const drawH = options.fit === "stretch" ? innerH : height * factor;
@@ -69,7 +70,7 @@ async function rasterizePhoto(page: PhotoPage, options: PhotoPdfOptions, signal:
     ctx.rotate(page.rotation * Math.PI / 180);
     ctx.imageSmoothingQuality = "high";
     if (options.grayscale) {
-      if (!("filter" in ctx)) throw new Error("Document enhancement is unavailable in this browser.");
+      if (!("filter" in ctx)) throw new BatchError("Document enhancement is unavailable in this browser.");
       ctx.filter = "grayscale(1) contrast(1.12)";
     }
     const rotatedW = sideways ? drawH : drawW;

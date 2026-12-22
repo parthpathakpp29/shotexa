@@ -9,6 +9,7 @@
     "lint": "eslint",
     "predev": "node scripts/copy-vendor-assets.mjs",
     "prebuild": "node scripts/copy-vendor-assets.mjs",
+    "postbuild": "node scripts/check-heic-decoder.mjs",
     "test": "vitest run src/tests/unit",
     "bench:stitch": "vitest run src/tests/benchmark",
     "test:e2e": "playwright test",
