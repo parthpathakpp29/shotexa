@@ -18,6 +18,9 @@
     "fontPath": "/vendor/pdf/Hind-Regular.ttf",
     "fontLicensePath": "/vendor/pdf/OFL.txt"
   },
+  "pdfPreview": {
+    "standardFontPath": "/vendor/pdfjs/4.10.38/standard_fonts/"
+  },
   "backgroundRemoval": {
     "model": "U2NETP",
     "modelVersion": "u2netp-v1",

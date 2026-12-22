@@ -20,17 +20,18 @@ describe("tool registry", () => {
   });
 
   it("lists every production tool from the canonical registry", () => {
-    const live = ["pdf-to-jpg", "svg-to-png", "stitch", "combine", "beautify", "compare", "safe-share", "blur", "extract-text", "structured-data", "pdf", "searchable-pdf", "editor", "annotate", "split", "compress", "convert", "metadata", "remove-background", "batch"];
+    const live = ["image-resizer", "compress-pdf", "jpg-to-pdf", "merge-pdf", "qr-code-generator", "qr-code-scanner", "heic-to-jpg", "pdf-to-jpg", "svg-to-png", "stitch", "combine", "beautify", "compare", "safe-share", "blur", "extract-text", "structured-data", "pdf", "searchable-pdf", "editor", "annotate", "split", "compress", "convert", "metadata", "remove-background", "batch"];
     expect(TOOL_LIST.filter((t) => t.status === "live").map((t) => t.id)).toEqual(live);
     expect(TOOLS.stitch.route).toBe("/stitch-screenshots");
     expect(LIVE_TOOLS).toEqual(live);
     expect(UPCOMING_TOOLS).toEqual([]);
   });
 
-  it("keeps the deferred HEIC converter out of release discovery and indexing", () => {
-    expect(toolByRoute("/heic-to-jpg")).toBeUndefined();
-    expect(sitemapPaths()).not.toContain("/heic-to-jpg");
-    expect(TOOL_GROUPS.flatMap((group) => group.tools)).not.toContain("heic-to-jpg");
+  it("registers the native HEIC workspace without screenshot capture", () => {
+    expect(toolByRoute("/heic-to-jpg")).toMatchObject({ standalone: true });
+    expect(sitemapPaths()).toContain("/heic-to-jpg");
+    expect(TOOL_GROUPS.flatMap((group) => group.tools)).toContain("heic-to-jpg");
+    expect(acceptsScreenshotInput("/heic-to-jpg")).toBe(false);
   });
 
   it("ships the Screenshot Editor at one canonical route", () => {
@@ -120,11 +121,11 @@ describe("tool registry", () => {
     const grouped = TOOL_GROUPS.flatMap((g) => g.tools);
     expect([...grouped].sort()).toEqual([...LIVE_TOOLS].sort());
     expect(new Set(grouped).size).toBe(grouped.length);
-    expect(TOOL_GROUPS.map((g) => g.id)).toEqual(["create", "protect", "documents", "edit"]);
-    expect(TOOL_GROUPS.find((g) => g.id === "edit")?.tools).toEqual(["svg-to-png", "editor", "annotate", "split", "compress", "convert", "remove-background", "batch"]);
+    expect(TOOL_GROUPS.map((g) => g.id)).toEqual(["create", "protect", "documents", "edit", "utilities"]);
+    expect(TOOL_GROUPS.find((g) => g.id === "edit")?.tools).toEqual(["image-resizer", "heic-to-jpg", "svg-to-png", "editor", "annotate", "split", "compress", "convert", "remove-background", "batch"]);
     expect(TOOL_GROUPS.find((g) => g.id === "create")?.tools).toEqual(["stitch", "combine", "beautify", "compare"]);
     expect(TOOL_GROUPS.find((g) => g.id === "protect")?.tools).toEqual(["safe-share", "blur", "metadata"]);
-    expect(TOOL_GROUPS.find((g) => g.id === "documents")?.tools).toEqual(["pdf-to-jpg", "extract-text", "structured-data", "pdf", "searchable-pdf"]);
+    expect(TOOL_GROUPS.find((g) => g.id === "documents")?.tools).toEqual(["compress-pdf", "jpg-to-pdf", "merge-pdf", "pdf-to-jpg", "extract-text", "structured-data", "pdf", "searchable-pdf"]);
     // Blur must stay reachable from navigation, not only from its own URL.
     expect(grouped).toContain("blur");
   });
@@ -183,7 +184,7 @@ describe("tool registry", () => {
 
 describe("SEO config", () => {
   it("sitemap lists indexable static pages and live tools only", () => {
-    expect(sitemapPaths()).toEqual(["/wedding-invitation-maker", "/haldi-invitation-maker", "/mehndi-invitation-maker", "/wedding-welcome-poster-maker", "/sangeet-invitation-maker", "/cocktail-invitation-maker", "/reception-invitation-maker", "/engagement-invitation-maker", "/save-the-date-maker", "/wedding-itinerary-maker", "/design-studio", "/christmas-card-maker", "/new-year-card-maker", "/", "/tools", "/workflows", "/privacy", "/alternatives", "/alternatives/xnapper", "/alternatives/cleanshot-x", "/alternatives/snagit", "/alternatives/pika", "/alternatives/shots-so", "/alternatives/freeconvert", "/alternatives/convertio", "/alternatives/ilovepdf", "/pdf-to-png", "/svg-to-jpg", "/webp-to-png", "/webp-to-jpg", "/png-to-jpg", "/jpg-to-png", "/pdf-to-jpg", "/svg-to-png", "/stitch-screenshots", "/combine-screenshots", "/screenshot-beautifier", "/compare-screenshots", "/redact-screenshot", "/blur-screenshot", "/screenshot-to-text", "/screenshot-to-data", "/screenshot-to-pdf", "/screenshot-to-searchable-pdf", "/screenshot-editor", "/annotate-screenshot", "/split-long-screenshot", "/compress-screenshot", "/convert-screenshot", "/remove-image-metadata", "/remove-background", "/batch-screenshots"]);
+    expect(sitemapPaths()).toEqual(["/wedding-invitation-maker", "/haldi-invitation-maker", "/mehndi-invitation-maker", "/wedding-welcome-poster-maker", "/sangeet-invitation-maker", "/cocktail-invitation-maker", "/reception-invitation-maker", "/engagement-invitation-maker", "/save-the-date-maker", "/wedding-itinerary-maker", "/design-studio", "/christmas-card-maker", "/new-year-card-maker", "/", "/tools", "/about", "/workflows", "/privacy", "/alternatives", "/alternatives/xnapper", "/alternatives/cleanshot-x", "/alternatives/snagit", "/alternatives/pika", "/alternatives/shots-so", "/alternatives/freeconvert", "/alternatives/convertio", "/alternatives/ilovepdf", "/pdf-to-png", "/svg-to-jpg", "/webp-to-png", "/webp-to-jpg", "/png-to-jpg", "/jpg-to-png", "/image-resizer", "/compress-pdf", "/jpg-to-pdf", "/merge-pdf", "/qr-code-generator", "/qr-code-scanner", "/heic-to-jpg", "/pdf-to-jpg", "/svg-to-png", "/stitch-screenshots", "/combine-screenshots", "/screenshot-beautifier", "/compare-screenshots", "/redact-screenshot", "/blur-screenshot", "/screenshot-to-text", "/screenshot-to-data", "/screenshot-to-pdf", "/screenshot-to-searchable-pdf", "/screenshot-editor", "/annotate-screenshot", "/split-long-screenshot", "/compress-screenshot", "/convert-screenshot", "/remove-image-metadata", "/remove-background", "/batch-screenshots"]);
     expect(sitemapPaths().some((p) => p.startsWith("/spikes"))).toBe(false);
   });
 
@@ -263,7 +264,7 @@ describe("SEO config", () => {
       expect(page.openGraph).toMatchObject({ images: [expect.objectContaining({ url: "/opengraph-image", width: 1200, height: 630 })] });
     }
     expect(staticMetadata("/privacy")).toMatchObject({
-      title: "How Shotexa Keeps Screenshots Local | Shotexa",
+      title: "How Shotexa Keeps Files Local | Shotexa",
       alternates: { canonical: "/privacy" },
     });
   });

@@ -3,7 +3,7 @@
  * They are fetched only when a tool needs them — never bundled into app chunks.
  * Runs automatically before `dev` and `build`.
  */
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -84,6 +84,10 @@ copyLocal("src/assets/fonts/wedding/Anton-OFL.txt", "vendor/wedding", "Anton-OFL
 copyLocal("src/assets/fonts/Hind-Regular.ttf", "vendor/pdf", "Hind-Regular.ttf");
 copyLocal("src/assets/fonts/Hind-OFL.txt", "vendor/pdf", "OFL.txt");
 
+// PDF.js uses these local standard-font substitutes for documents that omit standard fonts.
+const pdfFontDir = `vendor/pdfjs/${version("pdfjs-dist")}/standard_fonts`;
+for (const name of readdirSync(nm("pdfjs-dist/standard_fonts"))) copy(`pdfjs-dist/standard_fonts/${name}`, pdfFontDir, name);
+
 writeFileSync(
   join(root, "src/config/vendor-assets.json"),
   JSON.stringify(
@@ -101,6 +105,7 @@ writeFileSync(
         fontPath: "/vendor/pdf/Hind-Regular.ttf",
         fontLicensePath: "/vendor/pdf/OFL.txt",
       },
+      pdfPreview: { standardFontPath: `/${pdfFontDir}/` },
       backgroundRemoval: {
         model: "U2NETP",
         modelVersion: "u2netp-v1",

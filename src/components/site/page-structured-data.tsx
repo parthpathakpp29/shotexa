@@ -57,12 +57,16 @@ export function PageStructuredData({ path }: { path: string }) {
 
   if (appName) {
     graph.push({
-      "@type": "WebApplication",
+      "@type": tool?.standalone ? ["WebApplication", "SoftwareApplication"] : "WebApplication",
       "@id": applicationId,
       url,
       name: appName,
       description: metadata.description,
-      applicationCategory: "MultimediaApplication",
+      applicationCategory: tool?.category === "utilities" ? "UtilitiesApplication" : tool?.standalone && tool.category === "documents" ? "BusinessApplication" : "MultimediaApplication",
+      ...(tool?.standalone && {
+        browserRequirements: tool.id === "heic-to-jpg" ? "A browser with native HEIC image decoding" : "A modern browser with JavaScript enabled",
+        isAccessibleForFree: true,
+      }),
       offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
       publisher: { "@id": organizationId },
     });

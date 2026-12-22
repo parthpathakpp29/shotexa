@@ -5,7 +5,7 @@ import { isIndexable, SITE } from "@/config/site";
 export default function robots(): MetadataRoute.Robots {
   if (!isIndexable()) return { rules: { userAgent: "*", disallow: "/" } };
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/spikes/"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/spikes/", "/share$", "/share/"] },
     sitemap: `${SITE.url}/sitemap.xml`,
   };
 }

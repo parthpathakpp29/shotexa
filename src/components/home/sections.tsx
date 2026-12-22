@@ -16,12 +16,19 @@ export function Hero() {
   return (
     <section data-testid="home-hero" className="relative overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,var(--accent-soft),transparent)]" />
-      <div className="relative mx-auto max-w-[880px] px-4 pb-12 pt-9 text-center sm:px-6 sm:pb-16 sm:pt-16">
+      <div className="relative mx-auto max-w-[880px] px-4 pb-10 pt-9 text-center sm:px-6 sm:pb-12 sm:pt-16">
         <h1 className="t-display text-balance">
           Everything You Need for <em className="text-accent">Screenshots</em>
         </h1>
         <p className="t-body mx-auto mt-5 max-w-xl text-ink-2">Stitch screenshots, hide sensitive information, extract text and compile PDFs — directly in your browser.</p>
         <Uploader className="mx-auto mt-7 max-w-2xl sm:mt-9" multipleHint="Drag screenshots here" />
+        <ul aria-label="Image, PDF and QR tools" className="mx-auto mt-4 flex max-w-2xl flex-wrap justify-center gap-2">
+          {(["image-resizer", "compress-pdf", "jpg-to-pdf", "merge-pdf", "qr-code-generator"] as const).map(id => (
+            <li key={id}><Link href={TOOLS[id].route} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm font-medium text-ink-2 hover:border-accent-line hover:text-accent-ink">
+              <ToolIcon name={TOOLS[id].icon} className="size-4 text-accent-ink" />{TOOLS[id].name}
+            </Link></li>
+          ))}
+        </ul>
         <Link href="/design-studio" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium text-accent-ink hover:underline hover:underline-offset-4">
           Browse Design Studio templates <ArrowRight aria-hidden className="size-4" />
         </Link>

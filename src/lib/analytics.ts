@@ -6,7 +6,8 @@ export const ANALYTICS_PREFERENCE_KEY = "shotexa.analytics-consent.v1";
 export const VERCEL_ANALYTICS_OPT_OUT_KEY = "shotexa.vercel-analytics-opt-out.v1";
 
 export type AnalyticsPreference = "accepted" | "rejected" | null;
-export type AnalyticsEvent = "tool_opened" | "upload_completed" | "export_completed" | "workflow_completed";
+const ANALYTICS_EVENTS = ["tool_opened", "upload_completed", "export_completed", "workflow_completed", "processing_started", "processing_completed", "processing_failed", "batch_started", "related_tool_opened"] as const;
+export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
 type Gtag = (...args: unknown[]) => void;
 
 declare global {
@@ -137,13 +138,13 @@ export function trackPageView(pathname: string): void {
 /** No caller supplied strings or file data are forwarded; tool IDs are registry validated. */
 export function trackAnalyticsEvent(event: AnalyticsEvent, toolId?: ToolId): void {
   if (typeof window === "undefined" || analyticsPreference() !== "accepted" || !window.__shotexaGaConfigured) return;
-  if (event !== "tool_opened" && event !== "upload_completed" && event !== "export_completed" && event !== "workflow_completed") return;
+  if (!ANALYTICS_EVENTS.includes(event)) return;
   const path = safeAnalyticsPath(window.location.pathname);
   if (!path) return;
   const tool = toolByRoute(path);
   if (event === "tool_opened" && (!tool || tool.id !== toolId)) return;
   const params: Record<string, string> = { page_location: `${window.location.origin}${path}`, page_referrer: "" };
-  if (event === "tool_opened" && tool) params.tool_id = tool.id;
+  if (tool) params.tool_id = tool.id;
   window.gtag?.("event", event, params);
 }
 

@@ -1,0 +1,8 @@
+# Browser processing dependencies
+
+- `qr@0.7.2` uses its MIT option. The tool invokes the encoder after content entry. It has no runtime npm dependencies. [Source and license choices](https://github.com/paulmillr/qr)
+- `jsqr@1.4.0` uses Apache-2.0. It is an older pure-JavaScript reader with no runtime npm dependencies. Keep the bounded input pixels and verify independent decoding in tests. [Source](https://github.com/cozmo/jsQR)
+- Both pinned tarballs have integrity entries in the lockfile. The distributed license texts are under `public/licenses/`. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+- PDF.js, pdf-lib, Tesseract and client-zip were already used by Shotexa. PDF.js runs with evaluation disabled and uses a bundled worker and versioned same-origin standard-font substitutes. The packaged Foxit and Liberation font license texts are distributed with those assets. Tesseract downloads same-origin engine and language assets only when OCR is requested. PDF export reopens the result to check page geometry and operator streams.
+- HEIC takes the native platform path. The previous LGPL/HEVC decoder is absent from application dependencies. Native compatibility varies by operating system and browser. For native Safari support, see [WebKit Safari 17 notes](https://webkit.org/blog/14445/webkit-features-in-safari-17-0/). For the historical distribution assessment, see [V2.1 HEIC distribution review](../v2.1/HEIC-LICENSE-RELEASE.md).
+- UPI generates a static payload using the payee address, name, INR currency and optional amount. Actual payment confirmations remain in the payer’s UPI app. Shotexa cannot verify account ownership. [Google Pay UPI field reference](https://developers.google.com/pay/india/api/web/create-payment-method)

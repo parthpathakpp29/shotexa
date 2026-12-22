@@ -4,7 +4,7 @@
  * routes exist for workspace continuity but stay noindex and out of the sitemap.
  */
 import type { Metadata } from "next";
-import { isIndexable, SITE, SOCIAL_IMAGE } from "./site";
+import { isIndexable, SITE, SOCIAL_IMAGE, SUPPORT_EMAIL } from "./site";
 import { WEDDING_PAGES } from "./wedding";
 import { STUDIO_PAGES } from "./design-studio";
 import { FORMAT_CONVERSION_LIST } from "./format-conversions";
@@ -20,10 +20,12 @@ export interface StaticRoute {
 export const STATIC_ROUTES: StaticRoute[] = [
   ...WEDDING_PAGES.map(page => ({ path: page.path, title: page.title, description: page.description, indexable: true })),
   ...STUDIO_PAGES.map(page => ({ path: page.path, title: page.title, description: page.description, indexable: true })),
-  { path: "/", title: "Shotexa – Free Private Screenshot Tools Online", description: "Stitch screenshots, hide sensitive information, extract text and create PDFs directly in your browser. Files stay on your device.", indexable: true },
-  { path: "/tools", title: "All Screenshot Tools | Shotexa", description: "Every Shotexa screenshot tool — stitch, redact, extract text, PDF and more, all processed locally in your browser.", indexable: true },
+  { path: "/", title: "Shotexa | Private Screenshot, Image and PDF Tools", description: "Stitch and redact screenshots, resize images, create or compress PDFs, and make QR codes. Shotexa’s free tools process files in your browser.", indexable: true },
+  { path: "/tools", title: "Screenshot, Image, PDF and QR Tools | Shotexa", description: "Find free local tools for screenshot editing, image resizing, PDF conversion, merging and compression, QR codes and more.", indexable: true },
+  { path: "/about", title: "About Shotexa and Local Browser Processing", description: "Learn what Shotexa does, how its local screenshot, image, PDF and QR workspaces handle files, and where to find tool documentation.", indexable: true },
+  { path: "/contact", title: "Contact Shotexa | Tool and Privacy Support", description: "Contact the Shotexa team about local tools, browser compatibility, accessibility or privacy.", indexable: Boolean(SUPPORT_EMAIL) },
   { path: "/workflows", title: "Screenshot Workflows & Recipes | Shotexa", description: "Connect Shotexa tools into local screenshot workflows for safe sharing, product assets, bug reports, documentation and web-ready exports.", indexable: true },
-  { path: "/privacy", title: "How Shotexa Keeps Screenshots Local | Shotexa", description: "Learn how Shotexa processes screenshots in your browser, keeps files in the current workspace and clears them when the tab closes or reloads.", indexable: true },
+  { path: "/privacy", title: "How Shotexa Keeps Files Local | Shotexa", description: "Learn how Shotexa handles screenshots, photos, PDFs, QR data and optional analytics. Understand what stays on your device and which software assets are downloaded.", indexable: true },
   { path: "/alternatives", title: "Shotexa Alternatives & Comparisons | Shotexa", description: "Compare Shotexa with screenshot, image conversion and PDF tools to find the right workflow, with clear strengths and limitations for each.", indexable: true },
   { path: "/alternatives/xnapper", title: "Xnapper Alternative for Windows & Web | Shotexa", description: "Compare Xnapper’s native Mac capture with Shotexa’s browser tools for existing screenshots, including frames, backgrounds, local redaction and stitching.", indexable: true },
   { path: "/alternatives/cleanshot-x", title: "CleanShot X Alternative for Windows & Cross-Platform | Shotexa", description: "Compare CleanShot X’s Mac capture workflow with Shotexa’s browser tools for stitching, decorating and manually reviewing redactions on existing screenshots.", indexable: true },
@@ -53,7 +55,7 @@ function socialMetadata(path: string, title: string, description: string): Metad
       : SOCIAL_IMAGE;
   return {
     openGraph: { type: "website", siteName: SITE.name, locale: "en_US", title, description, url: path, images: [image] },
-    ...((wedding || studio) && { twitter: { card: "summary_large_image", title, description, images: [image] } }),
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
 
@@ -82,5 +84,6 @@ export function toolMetadata(id: ToolId): Metadata {
 /** Input capture is intentional only on the homepage and tool routes, never information pages. */
 export function acceptsScreenshotInput(pathname: string): boolean {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
-  return path === "/" || path === "/workflows" || FORMAT_CONVERSION_LIST.some((conversion) => `/${conversion.id}` === path && conversion.engine === "raster") || !!toolByRoute(path);
+  const tool = toolByRoute(path);
+  return path === "/" || path === "/workflows" || FORMAT_CONVERSION_LIST.some((conversion) => `/${conversion.id}` === path && conversion.engine === "raster") || Boolean(tool && !tool.standalone);
 }

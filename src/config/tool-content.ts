@@ -5,6 +5,7 @@
  * actually does; keep it short enough that the tool, not the copy, stays the page's focus.
  */
 import type { ToolConfig, ToolId } from "./tools";
+import { UTILITY_CONTENT } from "./utility-content";
 
 export interface ToolContent {
   /** Hint under the uploader. */
@@ -28,6 +29,7 @@ export interface ToolContent {
 }
 
 export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
+  ...UTILITY_CONTENT,
   "pdf-to-jpg": {
     dropHint: "Choose a PDF document", inputs: "PDF documents", whatHeading: "What the PDF image converter does",
     intro: "Render selected PDF pages as JPG images for photo-heavy slides, document previews and services that require JPEG. Choose resolution for legible text, then adjust JPEG quality to balance artifacts and file size. Pages are processed one at a time to limit memory use; use PDF to PNG when lossless text and diagram edges matter more than size.",
@@ -251,6 +253,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
     dropHint: "or drag and drop PNG, JPEG or WebP screenshots here",
     whatHeading: "What Screenshot to PDF does",
     intro: "Screenshot to PDF turns one or more screenshots into a PDF. Long screenshots are spread across pages, and Smart Pagination moves each page break to nearby whitespace so it doesn’t cut through a line of text or a card. Every break stays editable.",
+    nextStep: { before: "For photos and scans that each need their own page, open ", href: "/jpg-to-pdf", label: "JPG to PDF", after: " for page rotation, orientation, and custom paper sizes." },
     steps: [
       { title: "Add screenshots", body: "Add one or more, in the order the pages should appear." },
       { title: "Choose the page size", body: "A4, Letter, or Fit to keep each screenshot on a page of its own size." },

@@ -7,13 +7,15 @@
  *  - "preview" route + workspace shell exist (files carry over) but the tool is not finished:
  *              noindex, not in the sitemap, honest "coming next" state
  */
-export type ToolId = "stitch" | "combine" | "safe-share" | "blur" | "extract-text" | "structured-data" | "pdf" | "searchable-pdf" | "editor" | "annotate" | "split" | "compress" | "convert" | "beautify" | "compare" | "metadata" | "remove-background" | "batch" | "pdf-to-jpg" | "svg-to-png";
+import { UTILITY_TOOLS, type UtilityId } from "./utility-tools";
+
+export type ToolId = UtilityId | "stitch" | "combine" | "safe-share" | "blur" | "extract-text" | "structured-data" | "pdf" | "searchable-pdf" | "editor" | "annotate" | "split" | "compress" | "convert" | "beautify" | "compare" | "metadata" | "remove-background" | "batch" | "pdf-to-jpg" | "svg-to-png";
 
 export type ToolStatus = "live" | "preview";
-export type ToolIcon = "stitch" | "combine" | "shield" | "blur" | "text" | "pdf" | "crop" | "pen" | "scissors" | "compress" | "convert" | "sparkles" | "compare" | "eraser" | "batch";
+export type ToolIcon = "stitch" | "combine" | "shield" | "blur" | "text" | "pdf" | "crop" | "pen" | "scissors" | "compress" | "convert" | "sparkles" | "compare" | "eraser" | "batch" | "qr";
 
 /** Grouping used by every discovery surface (tools page, header menu, footer). */
-export type ToolCategory = "create" | "protect" | "documents" | "edit";
+export type ToolCategory = "create" | "protect" | "documents" | "edit" | "utilities";
 
 export interface ToolConfig {
   id: ToolId;
@@ -27,6 +29,8 @@ export interface ToolConfig {
   summary: string;
   /** Minimum screenshots needed. */
   minFiles: 1 | 2;
+  /** File inputs and jobs are scoped to the individual tool route. */
+  standalone?: boolean;
   seo: { title: string; h1: string; description: string };
   /**
    * Tools offered after this one succeeds. Only live tools belong here: an unfinished
@@ -36,6 +40,7 @@ export interface ToolConfig {
 }
 
 export const TOOLS: Record<ToolId, ToolConfig> = {
+  ...UTILITY_TOOLS,
   "pdf-to-jpg": {
     id: "pdf-to-jpg", name: "PDF to JPG", route: "/pdf-to-jpg", status: "live", category: "documents", icon: "pdf", minFiles: 1,
     summary: "Turn selected PDF pages into clear JPG or PNG images.",
@@ -334,7 +339,8 @@ export const CATEGORY_LABELS: Record<ToolCategory, string> = {
   create: "Create",
   protect: "Protect",
   documents: "Text & documents",
-  edit: "Edit",
+  edit: "Images and editing",
+  utilities: "QR utilities",
 };
 
 export interface ToolGroup {
@@ -347,7 +353,7 @@ export interface ToolGroup {
  * Live tools grouped for navigation. One ordered source for the tools page, the header
  * menu and the footer, so a new tool appears everywhere by changing only the registry.
  */
-export const TOOL_GROUPS: ToolGroup[] = (["create", "protect", "documents", "edit"] as ToolCategory[])
+export const TOOL_GROUPS: ToolGroup[] = (["create", "protect", "documents", "edit", "utilities"] as ToolCategory[])
   .map((id) => ({ id, label: CATEGORY_LABELS[id], tools: LIVE_TOOLS.filter((t) => TOOLS[t].category === id) }))
   .filter((group) => group.tools.length > 0);
 

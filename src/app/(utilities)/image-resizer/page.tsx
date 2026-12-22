@@ -1,0 +1,9 @@
+import { ImageWorkspace } from "@/components/tools/utilities/image-workspace";
+import { UtilityPage } from "@/components/tools/utilities/utility-page";
+import { toolMetadata } from "@/config/routes";
+
+export const metadata = toolMetadata("image-resizer");
+
+export default function Page() {
+  return <UtilityPage tool="image-resizer"><ImageWorkspace /></UtilityPage>;
+}

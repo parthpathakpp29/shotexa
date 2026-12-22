@@ -7,7 +7,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return sitemapPaths().map((path) => ({
     url: `${SITE.url}${path === "/" ? "" : path}`,
     ...(SITEMAP_LASTMOD[path] && { lastModified: SITEMAP_LASTMOD[path] }),
-    changeFrequency: "monthly",
-    priority: path === "/" ? 1 : 0.8,
   }));
 }

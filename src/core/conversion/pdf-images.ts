@@ -1,11 +1,12 @@
 import { assertRasterSize, encodeCanvas, releaseCanvas, type RasterFormat } from "./raster";
+import vendorAssets from "@/config/vendor-assets.json";
 
 export const MAX_PDF_BYTES = 60 * 1024 * 1024;
 export const MAX_PDF_PAGES = 80;
 export const MAX_PDF_EXPORT_PIXELS = 80_000_000;
 export const checkPdfCancellation = (signal?: AbortSignal) => { if (signal?.aborted) throw new DOMException("PDF processing cancelled", "AbortError"); };
 
-export async function openPdf(file: File, options: { signal?: AbortSignal; onProgress?(loaded: number, total: number): void } = {}) {
+export async function openPdf(file: File, options: { signal?: AbortSignal; strict?: boolean; onProgress?(loaded: number, total: number): void } = {}) {
   const { signal } = options;
   checkPdfCancellation(signal);
   if (file.size < 8 || file.size > MAX_PDF_BYTES) throw new Error("Choose a PDF under 60 MB.");
@@ -16,7 +17,11 @@ export async function openPdf(file: File, options: { signal?: AbortSignal; onPro
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
   const data = new Uint8Array(await file.arrayBuffer());
   checkPdfCancellation(signal);
-  const task = pdfjs.getDocument({ data, isEvalSupported: false, disableAutoFetch: true, disableStream: true });
+  const task = pdfjs.getDocument({
+    data, isEvalSupported: false, disableAutoFetch: true, disableStream: true, stopAtErrors: options.strict,
+    maxImageSize: options.strict ? 24_000_000 : undefined,
+    standardFontDataUrl: typeof window === "undefined" ? undefined : new URL(vendorAssets.pdfPreview.standardFontPath, window.location.origin).href,
+  });
   const cancel = () => { void task.destroy().catch(() => undefined); };
   signal?.addEventListener("abort", cancel, { once: true });
   task.onProgress = ({ loaded, total }: { loaded: number; total: number }) => { if (!signal?.aborted) options.onProgress?.(loaded, total); };

@@ -21,8 +21,8 @@ test("Preview keeps production canonicals, blocks indexing and excludes unfinish
   const xml = await sitemap.text();
   const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   expect(urls.sort()).toEqual(sitemapPaths().map((p) => `https://shotexa.com${p === "/" ? "" : p}`).sort());
-  expect(xml).not.toMatch(/heic|\/share|\/spikes/);
-  for (const route of ["/heic-to-jpg", "/heic-to-png", "/share", "/share/manage", "/spikes/stitch", "/spikes/ocr", "/spikes/pdf", "/spikes/metadata", "/spikes/memory"]) {
+  expect(xml).not.toMatch(/\/share|\/spikes/);
+  for (const route of ["/heic-to-png", "/share", "/share/manage", "/spikes/stitch", "/spikes/ocr", "/spikes/pdf", "/spikes/metadata", "/spikes/memory"]) {
     const response = await request.get(route);
     expect(response.status(), route).toBe(404);
     expect(await response.text(), route).toContain("noindex");

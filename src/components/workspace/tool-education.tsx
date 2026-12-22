@@ -27,7 +27,7 @@ export function ToolEducation({ tool }: { tool: ToolId }) {
             <h2 id="tool-what" className="t-h1 mt-3">{content.whatHeading}</h2>
             <p className="t-body mt-4 text-ink-2">{content.intro}</p>
             {content.nextStep && <p className="t-body-sm mt-3 text-ink-2">
-              {content.nextStep.before}<Link href={content.nextStep.href} prefetch={false} className="text-accent-ink underline underline-offset-4">{content.nextStep.label}</Link>{content.nextStep.after}
+              {content.nextStep.before}<Link href={content.nextStep.href} prefetch={false} data-analytics-related className="text-accent-ink underline underline-offset-4">{content.nextStep.label}</Link>{content.nextStep.after}
             </p>}
           </div>
           <aside aria-label={`${t.name} at a glance`} className="rounded-xl border border-line bg-surface p-5 shadow-xs sm:p-6">
@@ -95,7 +95,7 @@ export function ToolEducation({ tool }: { tool: ToolId }) {
               <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {related.map((id) => (
                   <li key={id}>
-                    <Link href={TOOLS[id].route} className="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-xs transition-colors hover:border-accent-line">
+                     <Link href={TOOLS[id].route} data-analytics-related className="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-xs transition-colors hover:border-accent-line">
                       <span className="inline-flex size-9 items-center justify-center rounded-md border border-accent-line bg-accent-soft text-accent"><ToolIcon name={TOOLS[id].icon} className="size-4" /></span>
                       <span className="mt-4 font-display text-lg">{TOOLS[id].name}</span>
                       <span className="t-body-sm mt-1 flex-1 text-ink-2">{TOOLS[id].summary}</span>

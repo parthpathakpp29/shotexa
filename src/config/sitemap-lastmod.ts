@@ -3,6 +3,18 @@
  * significant content or metadata revision. Omit pages that lack a reliable date.
  */
 export const SITEMAP_LASTMOD: Readonly<Record<string, string>> = {
+  "/": "2026-12-21",
+  "/tools": "2026-12-21",
+  "/about": "2026-12-21",
+  "/privacy": "2026-12-21",
+  "/image-resizer": "2026-12-21",
+  "/compress-pdf": "2026-12-21",
+  "/jpg-to-pdf": "2026-12-21",
+  "/merge-pdf": "2026-12-21",
+  "/qr-code-generator": "2026-12-21",
+  "/qr-code-scanner": "2026-12-21",
+  "/heic-to-jpg": "2026-12-21",
+  "/screenshot-to-pdf": "2026-12-21",
   "/alternatives/cleanshot-x": "2026-12-11",
   "/alternatives/convertio": "2026-12-11",
   "/alternatives/freeconvert": "2026-12-11",

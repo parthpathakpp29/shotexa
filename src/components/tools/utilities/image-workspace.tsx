@@ -1,0 +1,164 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- The source and result are private Blob URLs. */
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { PHOTO_ACCEPT } from "@/core/image-encode/photo-input";
+import { FORMAT_EXT, type OutputFormat } from "@/core/image-encode/formats";
+import type { ResizedImage, ResizeOptions } from "@/core/image-encode/advanced-resize";
+import { addLocalFiles, bytesLabel, control, DownloadButton, Field, FileDrop, FileList, JobStatus, muted, panel, rasterStage, useBlobUrl, useLocalJob, ZipDownload } from "./local-workspace";
+
+const defaults: ResizeOptions = {
+  width: 100, height: 100, unit: "%", dpi: 300, ratio: null, mode: "fit", format: "jpeg", quality: 0.9,
+  minimum: 0, maximum: 0, reduceDimensions: false, background: "#ffffff",
+};
+const presets: Record<string, Partial<ResizeOptions>> = {
+  "Application photo · 600 × 600": { width: 600, height: 600, unit: "px", ratio: null, mode: "crop", format: "jpeg", maximum: 50_000 },
+  "Signature · 600 × 200": { width: 600, height: 200, unit: "px", ratio: null, mode: "fill", format: "png" },
+  "Document · 1,600 px wide": { width: 1600, unit: "px", ratio: "source", mode: "fit", format: "jpeg" },
+  "Social square · 1,080 × 1,080": { width: 1080, height: 1080, unit: "px", ratio: null, mode: "crop", format: "jpeg" },
+  "Social portrait · 1,080 × 1,350": { width: 1080, height: 1350, unit: "px", ratio: null, mode: "crop", format: "jpeg" },
+};
+const modes = {
+  fit: "Keep the whole image inside the bounds. The final dimensions can be smaller.",
+  fill: "Keep the whole image and pad to the exact box, using transparency for PNG and WebP.",
+  crop: "Fill the exact box, trimming the edges around the centre.",
+  stretch: "Fill the exact box by scaling each axis independently.",
+};
+type Result = { source: File; name: string; originalPreview?: Blob; value?: ResizedImage; error?: string };
+
+export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [options, setOptions] = useState(defaults);
+  const [results, setResults] = useState<Result[]>([]);
+  const [selected, setSelected] = useState(0);
+  const [ratioMode, setRatioMode] = useState("unlocked");
+  const [ratioWidth, setRatioWidth] = useState(4);
+  const [ratioHeight, setRatioHeight] = useState(3);
+  const [bytesUnit, setBytesUnit] = useState(1000);
+  const job = useLocalJob();
+  const result = results[selected];
+  const original = useBlobUrl(result?.originalPreview);
+  const output = useBlobUrl(result?.value?.blob);
+  const entries = results.flatMap(({ name, value }) => value ? [{ name, input: value.blob }] : []);
+
+  function update(patch: Partial<ResizeOptions>) {
+    setOptions(prev => ({ ...prev, ...patch }));
+    setResults([]);
+  }
+
+  async function start() {
+    setResults([]);
+    setSelected(0);
+    const values = await job.run(async (signal, progress) => {
+      const engine = heic ? await import("@/core/conversion/native-heic") : await import("@/core/image-encode/resize-client");
+      const next: Result[] = [];
+      let outputBytes = 0;
+      for (let index = 0; index < files.length; index++) {
+        signal.throwIfAborted();
+        const source = files[index];
+        const name = source.name.replace(/\.[^.]+$/, "") + (heic ? "" : "-resized") + "." + FORMAT_EXT[options.format];
+        try {
+          const settings = { ...options, ratio: ratioMode === "source" ? "source" as const : ratioMode === "custom" ? ratioWidth / ratioHeight : null };
+          const report = (fraction: number) => progress((index + fraction) / files.length, `Image ${index + 1} of ${files.length}`);
+          const value = "convertNativeHeic" in engine
+            ? await engine.convertNativeHeic(source, settings, signal, report)
+            : await engine.resizeLocal(source, settings, signal, report);
+          outputBytes += value.blob.size;
+          if (outputBytes > 120_000_000) throw new Error("The outputs exceed the safe batch memory budget. Process fewer images.");
+          next.push({ source, name, originalPreview: heic ? undefined : source, value });
+        } catch (cause) {
+          signal.throwIfAborted();
+          next.push({ source, name, error: cause instanceof Error ? cause.message : "Could not encode this image." });
+        }
+      }
+      if (next.every(row => row.error)) job.setError("No image could be processed. Check the file messages below.");
+      return next;
+    }, { batch: files.length > 1, completed: values => values.some(row => row.value) });
+    if (values) setResults(values);
+  }
+
+  return <div className="grid items-start gap-4 md:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
+    <div className={panel + " grid content-start gap-4"}>
+      <FileDrop multiple label={heic ? "Choose HEIC files" : "Choose images"} hint={heic ? "HEIC/HEIF still images · up to 12" : "JPEG, PNG or WebP · up to 12"} accept={heic ? ".heic,.heif,image/heic,image/heif" : PHOTO_ACCEPT}
+        disabled={job.busy} onFiles={incoming => {
+          try { setFiles(addLocalFiles(files, incoming, 12)); setResults([]); job.setError(""); }
+          catch (cause) { job.setError((cause as Error).message); }
+        }} />
+      <fieldset disabled={job.busy} className="grid min-w-0 gap-4">
+        {!heic && <>
+          <Field label="Preset"><select className={control} defaultValue="" onChange={event => {
+            const preset = presets[event.target.value];
+            if (preset) { update({ ...defaults, ...preset }); setRatioMode(preset.ratio === "source" ? "source" : "unlocked"); }
+          }}><option value="">Custom settings</option>{Object.keys(presets).map(name => <option key={name}>{name}</option>)}</select></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Unit"><select className={control} value={options.unit} onChange={event => update({ unit: event.target.value as ResizeOptions["unit"] })}>
+              <option value="px">Pixels</option><option value="%">Percentage</option><option value="cm">Centimetres</option><option value="mm">Millimetres</option><option value="in">Inches</option>
+            </select></Field>
+            <Field label={options.unit === "%" ? "Scale (%)" : "Width"}><input className={control} type="number" min="0.01" step="any" value={options.width || ""} onChange={event => update({ width: Number(event.target.value) })} /></Field>
+            {options.unit !== "%" && <>
+              <Field label="Aspect ratio"><select className={control} value={ratioMode} onChange={event => { setRatioMode(event.target.value); setResults([]); }}>
+                <option value="unlocked">Unlocked</option><option value="source">Lock to original</option><option value="custom">Custom ratio</option>
+              </select></Field>
+              {ratioMode === "unlocked" && <Field label="Height"><input className={control} type="number" min="0.01" step="any" value={options.height || ""} onChange={event => update({ height: Number(event.target.value) })} /></Field>}
+              {ratioMode === "custom" && <>
+                <Field label="Ratio width"><input className={control} type="number" min="0.01" step="any" value={ratioWidth || ""} onChange={event => { setRatioWidth(Number(event.target.value)); setResults([]); }} /></Field>
+                <Field label="Ratio height"><input className={control} type="number" min="0.01" step="any" value={ratioHeight || ""} onChange={event => { setRatioHeight(Number(event.target.value)); setResults([]); }} /></Field>
+              </>}
+              {options.unit !== "px" && <Field label="DPI for sizing"><input className={control} type="number" min={36} max={1200} value={options.dpi || ""} onChange={event => update({ dpi: Number(event.target.value) })} /></Field>}
+            </>}
+          </div>
+          {options.unit !== "%" && <Field label="Fit mode" hint={modes[options.mode]}>
+            <select className={control} value={options.mode} onChange={event => update({ mode: event.target.value as ResizeOptions["mode"] })}>
+              <option value="fit">Fit inside</option><option value="fill">Fill with padding</option><option value="crop">Crop to fill</option><option value="stretch">Stretch</option>
+            </select>
+          </Field>}
+          {options.unit !== "%" && options.unit !== "px" && <p className={muted}>DPI determines the output pixel count. JPEG and PNG include print density. For WebP, set the physical size in the print dialog.</p>}
+        </>}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Format"><select className={control} value={options.format} onChange={event => update({ format: event.target.value as OutputFormat })}>
+            <option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option>
+          </select></Field>
+          {options.format !== "png" && <Field label="Quality (%)"><input className={control} type="number" min={50} max={100} value={Math.round(options.quality * 100) || ""} onChange={event => update({ quality: Number(event.target.value) / 100 })} /></Field>}
+          {options.format === "jpeg" && <Field label="JPEG background"><input className={control} type="color" value={options.background} onChange={event => update({ background: event.target.value })} /></Field>}
+        </div>
+        {!heic && <details className="rounded-lg border border-line p-3" open={options.maximum > 0 || undefined}>
+          <summary className="cursor-pointer font-medium">File-size requirements</summary>
+          <div className="mt-3 grid gap-3">
+            <div className="flex flex-wrap gap-1.5">{[20, 50, 100].map(target => <Button variant="secondary" key={target} onClick={() => { setBytesUnit(1000); update({ maximum: target * 1000, minimum: 0 }); }}>{target} KB</Button>)}</div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Minimum"><input className={control} type="number" min="0" step="any" value={options.minimum / bytesUnit || ""} placeholder="None" onChange={event => update({ minimum: Math.ceil(Number(event.target.value) * bytesUnit) })} /></Field>
+              <Field label="Maximum"><input className={control} type="number" min="0" step="any" value={options.maximum / bytesUnit || ""} placeholder="None" onChange={event => update({ maximum: Math.floor(Number(event.target.value) * bytesUnit) })} /></Field>
+            </div>
+            <Field label="File-size unit"><select className={control} value={bytesUnit} onChange={event => setBytesUnit(Number(event.target.value))}><option value={1000}>KB</option><option value={1_000_000}>MB</option></select></Field>
+            <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={options.reduceDimensions} onChange={event => update({ reduceDimensions: event.target.checked })} />Allow smaller dimensions to meet the maximum</label>
+          </div>
+        </details>}
+      </fieldset>
+      <Button variant="dark" disabled={!files.length || job.busy} onClick={() => void start()}>{heic ? "Convert images" : "Resize images"}</Button>
+    </div>
+    <section aria-label="Image results" className={panel + " grid content-start gap-4"}>
+      <h2 className="t-h3">Images and results</h2>
+      {heic && <p className={muted}>Requires native HEIC image decoding, typically available in recent Safari on supported Apple devices.</p>}
+      <fieldset disabled={job.busy} className="min-w-0"><FileList files={files} onRemove={index => { setFiles(files.filter((_, i) => i !== index)); setResults([]); }} /></fieldset>
+      <JobStatus job={job} />
+      {results.length > 0 ? <>
+        <ul className="grid gap-2">
+          {results.map((row, index) => <li key={index} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-2">
+            <div className="min-w-0 flex-1">
+              <button type="button" aria-pressed={selected === index} className="min-h-9 max-w-full break-all text-left text-sm font-semibold text-accent-ink underline underline-offset-4" onClick={() => setSelected(index)}>{row.source.name}</button>
+              {row.value && <p className={muted}>{row.value.width} × {row.value.height} px · {row.value.blob.size.toLocaleString("en-US")} bytes · {row.value.meetsRange ? options.maximum || options.minimum ? "Within size requirements" : "Ready" : "Outside requested size range"}{row.value.dimensionReduced ? " · dimensions reduced" : ""}</p>}
+              {row.error && <p className="text-sm text-error">{row.error}</p>}
+            </div>
+            {row.value && <DownloadButton blob={row.value.blob} name={row.name} />}
+          </li>)}
+        </ul>
+        {result?.value && output && <div className={heic ? "grid gap-3" : "grid gap-3 sm:grid-cols-2"}>
+          {!heic && original && <figure><div className={rasterStage}><img src={original} alt="Original image" className="max-h-64 max-w-full object-contain" /></div><figcaption className={muted}>{result.value.original.width} × {result.value.original.height} px · Original · {bytesLabel(result.source.size)}</figcaption></figure>}
+          <figure><div className={rasterStage}><img src={output} alt="Encoded image" className="max-h-64 max-w-full object-contain" /></div><figcaption className={muted}>{result.value.width} × {result.value.height} px · Output · {bytesLabel(result.value.blob.size)}</figcaption></figure>
+        </div>}
+        <ZipDownload entries={entries} name={heic ? "converted-photos.zip" : "resized-images.zip"} />
+      </> : !job.busy && <div className={rasterStage}><p className={muted}>{files.length ? "Apply your settings to check the encoded results here." : "Add an image to get started."}</p></div>}
+    </section>
+  </div>;
+}

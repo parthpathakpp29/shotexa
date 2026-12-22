@@ -61,7 +61,7 @@ export default function ToolsPage() {
       <PageStructuredData path="/tools" />
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[1100px] px-4 py-14 sm:px-6 sm:py-20">
-        <SectionHeading level={1} eyebrow="Tools" title="Every Screenshot Tool," accent="One Workspace" lead="Add screenshots once and move between tools — everything runs in your browser." />
+        <SectionHeading level={1} title="Screenshot, Image, PDF" accent="and QR Tools" lead="Edit a screenshot in the connected workspace or open a local tool for photos, documents and QR codes." />
         <nav aria-label="Tool categories" className="mx-auto mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
           {TOOL_GROUPS.map(group => <a key={group.id} href={`#tool-group-${group.id}`} className="inline-flex min-h-11 items-center rounded-md border border-line bg-surface px-3 text-sm font-medium text-ink-2 hover:border-accent-line hover:text-accent-ink">{group.label}</a>)}
         </nav>

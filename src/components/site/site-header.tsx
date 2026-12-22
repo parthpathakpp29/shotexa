@@ -79,7 +79,7 @@ function ToolsMenu({ pathname }: { pathname: string }) {
       </button>
       <div id="site-tools" hidden={!open} className="absolute left-0 top-full z-40 mt-2 max-h-[calc(100dvh-5rem)] w-[46rem] overflow-y-auto overscroll-contain whitespace-normal rounded-xl border border-line bg-surface p-4 shadow-md">
         {open && <>
-          <div className="grid grid-cols-[1fr_1fr_1.28fr_1.28fr] gap-3">
+          <div className="grid grid-cols-3 gap-4">
             <ToolGroups pathname={pathname} close={() => setOpen(false)} />
           </div>
           <Link href="/tools" onClick={() => setOpen(false)} className="mt-3 flex min-h-11 items-center justify-between rounded-md border border-line bg-surface-3 px-3 text-sm font-medium text-accent-ink hover:border-accent-line">
@@ -93,12 +93,13 @@ function ToolsMenu({ pathname }: { pathname: string }) {
 
 type SiteHeaderProps = {
   onChoose?: () => void;
+  hidePrimary?: boolean;
   className?: string;
   primaryAction?: { href: string; label: string };
   section?: "/design-studio" | "/wedding-invitation-maker";
 };
 
-export function SiteHeader({ onChoose, className, primaryAction, section }: SiteHeaderProps) {
+export function SiteHeader({ onChoose, hidePrimary, className, primaryAction, section }: SiteHeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const mobileTrigger = useRef<HTMLButtonElement>(null);
@@ -138,13 +139,13 @@ export function SiteHeader({ onChoose, className, primaryAction, section }: Site
             ))}
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-3">
-            {primaryAction ? (
+            {!hidePrimary && (primaryAction ? (
               <Button variant="dark" asChild className={cn(actionClasses, "max-sm:hidden")}><Link href={primaryAction.href}>{primaryAction.label}</Link></Button>
             ) : onChoose ? (
               <Button variant="dark" kbd={openKey} onClick={onChoose} className={cn(actionClasses, "max-sm:hidden lg:max-xl:[&>kbd]:hidden")}>Choose screenshots</Button>
             ) : (
               <Button variant="dark" asChild className={cn(actionClasses, "max-sm:hidden")}><Link href="/">Choose screenshots</Link></Button>
-            )}
+            ))}
             <button ref={mobileTrigger} type="button" className="inline-flex size-11 items-center justify-center rounded-md text-ink-2 hover:bg-surface-2 lg:hidden" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
               <Menu aria-hidden className="size-5" />
             </button>

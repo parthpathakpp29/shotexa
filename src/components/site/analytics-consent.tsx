@@ -50,6 +50,7 @@ export function AnalyticsConsent({ enabled }: { enabled: boolean }) {
     const open = () => setSettingsOpen(true);
     const onDownload = (event: MouseEvent) => {
       const link = event.target;
+      if (link instanceof Element && link.closest("a[data-analytics-related]")) trackAnalyticsEvent("related_tool_opened");
       if (link instanceof HTMLAnchorElement && link.hasAttribute("download") && link.href.startsWith("blob:") && link.dataset.analyticsIgnore !== "true") {
         trackAnalyticsEvent("export_completed");
       }

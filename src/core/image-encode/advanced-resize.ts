@@ -1,0 +1,138 @@
+import { assertRasterSize } from "@/core/conversion/raster";
+import { readImageSize } from "@/core/image/image-size";
+import { encodeCanvas, prepareBackground } from "./encode";
+import { FORMAT_MIME, type OutputFormat } from "./formats";
+import { decodePhoto } from "./photo-input";
+import { withPrintDensity } from "./print-density";
+import { MAX_TARGET_ATTEMPTS, searchTargetSize } from "./target-size";
+
+export type ResizeUnit = "px" | "%" | "cm" | "mm" | "in";
+export type ResizeMode = "fit" | "fill" | "crop" | "stretch";
+export type Size = { width: number; height: number };
+export interface ResizeOptions {
+  width: number;
+  height: number;
+  unit: ResizeUnit;
+  dpi: number;
+  ratio: "source" | number | null;
+  mode: ResizeMode;
+  format: OutputFormat;
+  quality: number;
+  minimum: number;
+  maximum: number;
+  reduceDimensions: boolean;
+  background: string;
+}
+export interface ResizedImage extends Size {
+  blob: Blob;
+  original: Size;
+  meetsRange: boolean;
+  dimensionReduced: boolean;
+}
+
+export function resizeBox(source: Size, options: ResizeOptions): Size {
+  const { width, height, unit, dpi, ratio } = options;
+  const physical = unit === "in" || unit === "cm" || unit === "mm";
+  if (!Number.isFinite(width) || width <= 0 || (unit !== "%" && ratio === null && (!Number.isFinite(height) || height <= 0))) {
+    throw new Error("Enter positive, valid dimensions.");
+  }
+  if (physical && (!Number.isFinite(dpi) || dpi < 36 || dpi > 1200)) throw new Error("Choose a DPI between 36 and 1200.");
+  const scale = unit === "in" ? dpi : unit === "cm" ? dpi / 2.54 : unit === "mm" ? dpi / 25.4 : 1;
+  const resolvedRatio = ratio === "source" ? source.width / source.height : ratio;
+  if (resolvedRatio !== null && (!Number.isFinite(resolvedRatio) || resolvedRatio <= 0)) throw new Error("Enter a positive aspect ratio.");
+  const size = unit === "%"
+    ? { width: source.width * width / 100, height: source.height * width / 100 }
+    : { width: width * scale, height: (resolvedRatio ? width / resolvedRatio : height) * scale };
+  const box = { width: Math.max(1, Math.round(size.width)), height: Math.max(1, Math.round(size.height)) };
+  assertRasterSize(box.width, box.height);
+  return box;
+}
+
+export function resizePlacement(source: Size, box: Size, mode: ResizeMode) {
+  if (mode === "stretch") return { ...box, x: 0, y: 0, canvas: box };
+  const widthScale = box.width / source.width;
+  const heightScale = box.height / source.height;
+  const scale = mode === "crop" ? Math.max(widthScale, heightScale) : Math.min(widthScale, heightScale);
+  const width = Math.max(1, Math.round(source.width * scale));
+  const height = Math.max(1, Math.round(source.height * scale));
+  const canvas = mode === "fit" ? { width, height } : box;
+  return { width, height, x: (canvas.width - width) / 2, y: (canvas.height - height) / 2, canvas };
+}
+
+export async function resizeBitmap(
+  image: ImageBitmap,
+  options: ResizeOptions,
+  signal?: AbortSignal,
+  progress?: (fraction: number) => void,
+): Promise<ResizedImage> {
+  const original = { width: image.width, height: image.height };
+  const initial = resizeBox(original, options);
+  const { minimum, maximum, format, quality } = options;
+  if (!Number.isFinite(quality) || quality < 0.5 || quality > 1) throw new Error("Choose an image quality between 50 and 100%.");
+  if (![minimum, maximum].every(value => Number.isSafeInteger(value) && value >= 0) || (maximum > 0 && minimum > maximum)) {
+    throw new Error("Enter a valid size range. The minimum must be at or below the maximum.");
+  }
+  const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(1, 1) : document.createElement("canvas");
+  const count = options.reduceDimensions && maximum > 0 ? 4 : 1;
+  let nearest: ResizedImage | undefined;
+  let box = initial;
+  const distance = (size: number) => size < minimum ? minimum - size : maximum > 0 && size > maximum ? size - maximum : 0;
+  try {
+    for (let round = 0; round < count; round++) {
+      signal?.throwIfAborted();
+      const placement = resizePlacement(original, box, options.mode);
+      canvas.width = placement.canvas.width;
+      canvas.height = placement.canvas.height;
+      const ctx = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+      if (!ctx) throw new Error("This browser could not allocate a canvas for those dimensions.");
+      prepareBackground(ctx, format, canvas.width, canvas.height, options.background);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(image, placement.x, placement.y, placement.width, placement.height);
+      const encode = async (q: number) => {
+        signal?.throwIfAborted();
+        let blob = await encodeCanvas(canvas, format, q);
+        signal?.throwIfAborted();
+        if (!blob || blob.type !== FORMAT_MIME[format]) throw new Error("This browser could not export the selected format.");
+        if (options.unit === "cm" || options.unit === "mm" || options.unit === "in") blob = await withPrintDensity(blob, options.dpi);
+        const bytes = blob.size;
+        const candidate = { blob, width: canvas.width, height: canvas.height, original, meetsRange: distance(bytes) === 0, dimensionReduced: round > 0 };
+        // Retry quality at the same dimensions before moving to a smaller box.
+        if (!nearest || distance(bytes) < distance(nearest.blob.size) || candidate.meetsRange) nearest = candidate;
+        return bytes;
+      };
+      let smallest = Infinity;
+      if (format !== "png" && (maximum || minimum)) {
+        await searchTargetSize(maximum || Number.MAX_SAFE_INTEGER, quality, async q => {
+          const bytes = await encode(q);
+          smallest = Math.min(smallest, bytes);
+          return bytes;
+        }, { signal, minimumBytes: minimum, onAttempt: attempts => progress?.((round + attempts / MAX_TARGET_ATTEMPTS) / count) });
+      } else {
+        smallest = await encode(quality);
+      }
+      if (nearest?.meetsRange || smallest <= maximum || !maximum || round === count - 1) break;
+      const scale = Math.min(0.87, Math.max(0.32, Math.sqrt(maximum / smallest) * 0.93));
+      const smaller = { width: Math.max(1, Math.floor(box.width * scale)), height: Math.max(1, Math.floor(box.height * scale)) };
+      if (smaller.width === box.width && smaller.height === box.height) break;
+      box = smaller;
+    }
+    signal?.throwIfAborted();
+    if (!nearest) throw new Error("No image could be encoded.");
+    const header = await readImageSize(nearest.blob);
+    if (header?.width !== nearest.width || header.height !== nearest.height || header.format !== format) throw new Error("The encoded image did not pass validation.");
+    progress?.(1);
+    return nearest;
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+}
+
+export async function resizePhoto(file: File, options: ResizeOptions, signal?: AbortSignal, progress?: (fraction: number) => void) {
+  signal?.throwIfAborted();
+  const bitmap = await decodePhoto(file);
+  try {
+    return await resizeBitmap(bitmap, options, signal, progress);
+  } finally {
+    bitmap.close();
+  }
+}

@@ -18,9 +18,8 @@ export function SocialImage() {
         <span style={{ fontFamily: "Georgia, serif", fontSize: 42 }}>Shotexa</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 22, maxWidth: 900 }}>
-        <span style={{ color: "#a8401a", fontFamily: "Arial, sans-serif", fontSize: 18, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase" }}>Screenshot workspace</span>
-        <span style={{ fontFamily: "Georgia, serif", fontSize: 68, letterSpacing: -2, lineHeight: 1.05 }}>Everything you need for screenshots.</span>
-        <span style={{ color: "#5e554d", fontFamily: "Arial, sans-serif", fontSize: 27, lineHeight: 1.35 }}>Stitch, edit, protect, extract text and export — in your browser.</span>
+        <span style={{ fontFamily: "Georgia, serif", fontSize: 68, letterSpacing: -2, lineHeight: 1.05 }}>Screenshot, image, PDF and QR tools</span>
+        <span style={{ color: "#5e554d", fontFamily: "Arial, sans-serif", fontSize: 27, lineHeight: 1.35 }}>Edit screenshots, resize photos and prepare documents in your browser.</span>
       </div>
       <span style={{ color: "#5e554d", fontFamily: "Arial, sans-serif", fontSize: 20 }}>Processed locally · Files stay on your device</span>
     </div>

@@ -22,6 +22,8 @@ import { logicalTextFontkit } from "./logical-text-font";
 
 export interface RenderOptions {
   setup: PageSetup;
+  /** Exact physical page bounds for one-image-per-page layouts. */
+  exactPageSizes?: readonly { w: number; h: number }[];
   imageFormat: "jpeg" | "png";
   jpegQuality?: number;
   title?: string;
@@ -161,15 +163,18 @@ export async function assemblePdf(pages: AsyncIterable<EncodedPage> | Iterable<E
         g = pageGeometry(o.setup, p.imageWidth, p.imageHeight);
         geoms.set(key, g);
       }
-      const pageW = g.pageW;
-      const pageH = o.setup.paper === "fit" ? (p.slice.y1 - p.slice.y0) * g.scale + 2 * o.setup.marginPt : g.pageH;
+      const exact = o.exactPageSizes?.[n];
+      const pageW = exact?.w ?? g.pageW;
+      const pageH = exact?.h ?? (o.setup.paper === "fit" ? (p.slice.y1 - p.slice.y0) * g.scale + 2 * o.setup.marginPt : g.pageH);
       const page = doc.addPage([pageW, pageH]);
       const gg = o.setup.paper === "fit" ? { ...g, pageH } : g;
       const at = slicePlacement(p.slice, gg, o.setup.marginPt);
       for (const t of p.tiles) {
         const img = p.format === "png" ? await doc.embedPng(t.bytes) : await doc.embedJpg(t.bytes);
-        const h = (t.y1 - t.y0) * at.scale;
-        page.drawImage(img, { x: at.x, y: at.y + (p.slice.y1 - t.y1) * at.scale, width: at.w, height: h });
+        const scaleX = exact ? exact.w / p.imageWidth : at.scale;
+        const scaleY = exact ? exact.h / (p.slice.y1 - p.slice.y0) : at.scale;
+        const h = (t.y1 - t.y0) * scaleY;
+        page.drawImage(img, { x: exact ? 0 : at.x, y: (exact ? 0 : at.y) + (p.slice.y1 - t.y1) * scaleY, width: exact ? p.imageWidth * scaleX : at.w, height: h });
       }
       encodedPages.push(p);
       n++;
@@ -193,7 +198,16 @@ export async function assemblePdf(pages: AsyncIterable<EncodedPage> | Iterable<E
         o.searchableText,
       );
       const fontKeys = new Map<number, import("pdf-lib").PDFName>();
-      for (const run of runs) {
+      for (const unscaled of runs) {
+        const exact = o.exactPageSizes?.[unscaled.pageIndex];
+        let run = unscaled;
+        if (exact) {
+          const image = encodedPages[unscaled.pageIndex];
+          const { scale } = pageGeometry(o.setup, image.imageWidth, image.imageHeight);
+          const sx = exact.w / (image.imageWidth * scale);
+          const sy = exact.h / ((image.slice.y1 - image.slice.y0) * scale);
+          run = { ...unscaled, x: unscaled.x * sx, y: unscaled.y * sy, w: unscaled.w * sx, h: unscaled.h * sy };
+        }
         const text = run.separator ? " " : Array.from(run.text)
           .filter((char) => char === " " || char === "\t" || supportedCodepoints!.has(char.codePointAt(0)!))
           .join("")

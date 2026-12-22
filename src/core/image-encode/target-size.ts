@@ -20,7 +20,7 @@ export async function searchTargetSize(
   targetBytes: number,
   maximumQuality: number,
   measure: (quality: number) => Promise<number>,
-  options: { signal?: { readonly aborted: boolean }; onAttempt?(attempts: number): void } = {},
+  options: { signal?: { readonly aborted: boolean }; minimumBytes?: number; onAttempt?(attempts: number): void } = {},
 ): Promise<TargetSizeSearch> {
   let low = Math.round(MIN_TARGET_QUALITY * 100);
   let high = Math.max(low, Math.min(100, Math.round(maximumQuality * 100)));
@@ -37,13 +37,15 @@ export async function searchTargetSize(
     if (options.signal?.aborted) throw new EncodeError("ENCODE_CANCELLED");
     attempts += 1;
     options.onAttempt?.(attempts);
-    const measured = { quality, bytes, metTarget: bytes <= targetBytes, attempts };
+    const measured = { quality, bytes, metTarget: bytes <= targetBytes && bytes >= (options.minimumBytes ?? 0), attempts };
     if (!smallest || bytes < smallest.bytes) smallest = measured;
     if (bytes <= targetBytes) {
       if (!best || quality > best.quality) best = measured;
       low = qualityPct + 1;
-    } else {
+    } else if (bytes > targetBytes) {
       high = qualityPct - 1;
+    } else {
+      low = qualityPct + 1;
     }
   }
 

@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PDFDocument, rgb } from "pdf-lib";
 import { PNG } from "pngjs";
+import { sitemapPaths } from "@/config/routes";
 
 const evidence = join(process.cwd(), "docs/seo-expansion");
 const capture = !!process.env.CAPTURE_SEO_EXPANSION;
@@ -184,7 +185,7 @@ test("comparison pages and format pages have self canonicals, sitemap entries an
     }
     await saveScreenshot(page, `${route.replace("/", "-")}-${browserName}.png`);
   }
-  expect(sitemap).not.toContain("heic-to-jpg");
+  expect(sitemap).toContain("/heic-to-jpg");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/webp-to-png");
   await dismissConsent(page);
@@ -203,10 +204,10 @@ test("all canonical pages serve truthful JSON-LD and Wedding pages serve their o
   expect(sitemapResponse.ok()).toBe(true);
   const sitemap = await sitemapResponse.text();
   const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), ([, url]) => new URL(url));
-  expect(urls).toHaveLength(52);
-  expect(new Set(urls.map((url) => url.pathname)).size).toBe(52);
+  expect(urls.map(url => url.pathname).sort()).toEqual(sitemapPaths().sort());
+  expect(new Set(urls.map(url => url.pathname)).size).toBe(urls.length);
 
-  const websitePages = new Set(["/", "/tools", "/workflows", "/privacy", "/alternatives", "/design-studio"]);
+  const websitePages = new Set(["/", "/tools", "/workflows", "/privacy", "/alternatives", "/design-studio", "/about", "/contact"]);
   const weddingImages = new Set<string>();
   const seasonalPaths = new Set(["/design-studio", "/christmas-card-maker", "/new-year-card-maker"]);
   let breadcrumbCount = 0;
@@ -219,17 +220,18 @@ test("all canonical pages serve truthful JSON-LD and Wedding pages serve their o
     const schema = JSON.parse(scripts[0][1]);
     expect(schema["@context"]).toBe("https://schema.org");
 
-    type Entity = { "@type": string; "@id": string; [key: string]: unknown };
+    type Entity = { "@type": string | string[]; "@id": string; [key: string]: unknown };
     const graph = schema["@graph"] as Entity[];
-    const main = graph.find((node) => ["WebPage", "CollectionPage"].includes(node["@type"]));
+    const isApplication = (node: Entity) => [node["@type"]].flat().includes("WebApplication");
+    const main = graph.find((node) => node["@type"] === "WebPage" || node["@type"] === "CollectionPage");
     const canonical = url.pathname === "/" ? url.origin : url.href;
     expect(main?.url).toBe(canonical);
     if (!websitePages.has(url.pathname) && !url.pathname.startsWith("/alternatives/")) {
-      expect(graph).toContainEqual(expect.objectContaining({
-        "@type": "WebApplication", url: canonical, offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
-      }));
+      expect(graph.find(isApplication)).toMatchObject({
+        url: canonical, offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+      });
     } else {
-      expect(graph.some((node) => node["@type"] === "WebApplication")).toBe(false);
+      expect(graph.some(isApplication)).toBe(false);
     }
     if (url.pathname === "/") {
       expect(graph).toContainEqual(expect.objectContaining({ "@type": "WebSite", name: "Shotexa", url: canonical }));
@@ -261,6 +263,6 @@ test("all canonical pages serve truthful JSON-LD and Wedding pages serve their o
       weddingImages.add(image!);
     }
   }
-  expect(breadcrumbCount).toBe(28);
+  expect(breadcrumbCount).toBe(35);
   expect(weddingImages.size).toBe(10);
 });

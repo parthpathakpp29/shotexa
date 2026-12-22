@@ -8,8 +8,8 @@ export const metadata = staticMetadata("/privacy");
 
 const POINTS = [
   {
-    title: "Your screenshots are processed on your device",
-    body: "When you paste, drop or choose a screenshot, your browser reads the file into this tab’s memory. Editing, previews and exports are computed in your browser.",
+    title: "Your files are processed on your device",
+    body: "When you paste, drop or choose a file, your browser reads it into this tab’s memory. Editing, previews, document processing, QR scanning and exports happen in your browser.",
   },
   {
     title: "Local workspace and optional storage",
@@ -32,12 +32,16 @@ const POINTS = [
     body: "Local exports are created in your browser and saved through your browser’s normal download.",
   },
   {
+    title: "PDF transfers and QR camera access",
+    body: "Opening a generated PDF in the compressor passes the result through memory in the current tab. QR scanning starts the camera only after you request it and grant permission. Camera frames, generated QR contents, scanned values and logos stay on your device.",
+  },
+  {
     title: "Cookieless Vercel Analytics",
     body: "Where permitted, Vercel Web Analytics automatically counts visits to known public pages for basic traffic statistics. It does not use cookies. Vercel may process the public page URL, time, referring site, approximate location, browser, operating system and device type, and uses a short-lived request hash to estimate visitors. Shotexa strips query strings, fragments and credentials from page URLs and excludes unknown routes and unsafe referrers. We do not send screenshots, filenames, recognised text, detected secrets, extracted data or workflow inputs.",
   },
   {
     title: "Optional Google Analytics",
-    body: "Google Analytics 4 (Google LLC) loads only after you explicitly accept it. It uses analytics cookies to count public page views and approved actions: opening a tool, adding a screenshot, starting an export download and finishing a workflow. It receives an allowlisted public page URL without query strings or fragments, and a validated tool ID when you open a tool. Google may also receive standard browser and device information. Shotexa disables advertising consent, advertising personalisation and Google Signals.",
+    body: "Google Analytics 4 loads after you explicitly accept it. It counts public page views and approved actions such as opening tools, starting or finishing processing, encountering a processing error, starting a batch, following related tools and starting downloads. Events use allowlisted page URLs and tool IDs. They exclude filenames, file contents, QR values and extracted text. Google may receive standard browser and device information. Shotexa disables advertising consent, advertising personalisation and Google Signals.",
   },
   {
     title: "Your analytics choice",
@@ -51,7 +55,7 @@ export default function PrivacyPage() {
       <PageStructuredData path="/privacy" />
       <WorkspaceSiteHeader />
       <main className="mx-auto max-w-[760px] px-4 py-14 sm:px-6 sm:py-20">
-        <SectionHeading level={1} align="left" eyebrow="Privacy" title="How Shotexa Keeps" accent="Screenshots Local" lead="A plain description of what happens to your files." />
+        <SectionHeading level={1} align="left" title="How Shotexa Keeps" accent="Files Local" lead="What happens to your files and how analytics choices work." />
         <div className="mt-10 divide-y divide-line rounded-xl border border-line bg-surface shadow-xs">
           {POINTS.map((p) => (
             <section key={p.title} className="px-6 py-5">

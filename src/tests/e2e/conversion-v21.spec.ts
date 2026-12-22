@@ -1,5 +1,5 @@
 import { expect, test } from "../helpers/preview-test";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PDFDocument, rgb } from "pdf-lib";
 import { PNG } from "pngjs";
@@ -107,50 +107,6 @@ test("SVG replacement releases the preview and converted result continues into E
   await page.getByRole("link", { name: /Open Editor/ }).click();
   await expect(page).toHaveURL(/screenshot-editor/, { timeout: 30_000 });
   await expect(page.getByTestId("editor-workspace")).toBeVisible();
-});
-
-test("deferred HEIC is unavailable from public discovery and routing", async ({ page, request }) => {
-  for (const route of ["/", "/tools", "/pdf-to-jpg", "/svg-to-png", "/screenshot-beautifier"]) {
-    await page.goto(route);
-    await expect(page.locator('a[href="/heic-to-jpg"]')).toHaveCount(0);
-  }
-  const route = await request.get("/heic-to-jpg");
-  expect(route.status()).toBe(404);
-  const sitemap = await request.get("/sitemap.xml");
-  expect(sitemap.status()).toBe(200);
-  expect(await sitemap.text()).not.toContain("/heic-to-jpg");
-  expect((await request.get("/licenses/HEIC-NOTICES.txt")).status()).toBe(404);
-});
-
-test.skip("HEIC converts actual pixels, preserves orientation, and enters workspace", async ({ page }) => {
-  await page.goto("/heic-to-jpg");
-  await page.getByLabel("HEIC or HEIF files").setInputFiles(join(FIXTURES, "orientation-6.heic"));
-  await page.getByLabel("Output format").selectOption("png");
-  await page.getByRole("button", { name: "Convert", exact: true }).click();
-  await expect(page.getByText("1200 × 800 px", { exact: false })).toBeVisible({ timeout: 90000 });
-  await shot(page, "heic-to-jpg.png");
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download", exact: true }).click()]);
-  const png = PNG.sync.read(readFileSync((await download.path())!));
-  expect([png.width, png.height]).toEqual([1200, 800]);
-  if (capture) writeFileSync(join(SHOTS, "heic-orientation-export.png"), PNG.sync.write(png));
-  await page.getByRole("link", { name: /Open Editor/ }).click();
-  await expect(page).toHaveURL(/screenshot-editor/, { timeout: 30000 });
-  await expect(page.getByTestId("editor-workspace")).toBeVisible();
-});
-
-test.skip("HEIC batch exports JPG files and reports invalid input", async ({ page }) => {
-  await page.goto("/heic-to-jpg");
-  const input = page.getByLabel("HEIC or HEIF files");
-  await input.setInputFiles([join(FIXTURES, "basic-8bit-srgb.heic"), join(FIXTURES, "orientation-6.heic")]);
-  await page.getByRole("button", { name: "Convert", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Results (2/2)" })).toBeVisible({ timeout: 90000 });
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download ZIP" }).click()]);
-  const images = unzipSync(readFileSync((await download.path())!));
-  expect(Object.keys(images).sort()).toEqual(["basic-8bit-srgb.jpg", "orientation-6.jpg"]);
-  for (const bytes of Object.values(images)) expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
-  await input.setInputFiles({ name: "fake.heic", mimeType: "image/heic", buffer: Buffer.from("not a HEIC image") });
-  await page.getByRole("button", { name: "Convert", exact: true }).click();
-  await expect(page.getByText("This is not a supported HEIC/HEIF file.")).toBeVisible();
 });
 
 test("Beautifier studio template uses the shared preview and export renderer", async ({ page }) => {

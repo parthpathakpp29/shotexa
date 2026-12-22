@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: "Shotexa – Free Private Screenshot Tools Online", template: "%s" },
+  title: { default: "Shotexa | Private Screenshot, Image and PDF Tools", template: "%s" },
   description: SITE.description,
   applicationName: SITE.name,
   openGraph: { type: "website", siteName: SITE.name, locale: "en_US", url: "/", images: [SOCIAL_IMAGE] },
