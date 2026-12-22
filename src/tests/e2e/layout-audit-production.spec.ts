@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { TOOL_LIST } from "@/config/tools";
+import { UTILITY_TOOLS } from "@/config/utility-tools";
 import { FIXTURE_DIR } from "../helpers/stitch-fixtures";
 import { PDFDocument } from "pdf-lib";
 
@@ -16,6 +17,19 @@ const ONE = [img("first.png", "chat-light/a.png")];
 const TWO = [img("first.png", "chat-light/a.png"), img("second.png", "chat-light/b.png")];
 const PAGES = ["/", "/tools", "/workflows", "/privacy", "/alternatives"];
 const TOOLS = TOOL_LIST.filter((tool) => tool.status === "live").map((tool) => [tool.route, tool.minFiles === 2 ? TWO : ONE] as const);
+
+/** The V3 utilities have their own pickers. Each entry is the picker label, a source and what shows it was handled. */
+const HEIC = { name: "layout.heic", mimeType: "image/heic", buffer: readFileSync(join(process.cwd(), "src/tests/fixtures/conversion/basic-8bit-srgb.heic")) };
+const UTILITY_SOURCES: Record<string, readonly [string, "pdf" | "image" | "heic", string | RegExp] | null> = {
+  "/image-resizer": ["Choose images", "image", /first\.png/],
+  "/compress-pdf": ["Choose PDF files", "pdf", /layout\.pdf/],
+  "/jpg-to-pdf": ["Add images", "image", /first\.png/],
+  "/merge-pdf": ["Add PDFs", "pdf", /layout\.pdf/],
+  "/qr-code-generator": null,
+  "/qr-code-scanner": ["Choose an image", "image", /No (?:readable )?QR code/i],
+  "/heic-to-jpg": ["Choose HEIC files", "heic", /layout\.heic/],
+};
+const UTILITY_ROUTES = new Set<string>(Object.values(UTILITY_TOOLS).map((tool) => tool.route));
 
 test("the site navigation aligns and follows keyboard focus across its breakpoint", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("shotexa.analytics-consent.v1", "rejected"));
@@ -159,6 +173,20 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1100, height: 800 
           }
           await expect(page.getByRole("button", { name: "Convert", exact: true })).toBeEnabled();
           expect(await check(page, null, phone), `${route} converter`).toEqual([]);
+          continue;
+        }
+        if (UTILITY_ROUTES.has(route)) {
+          expect(Object.keys(UTILITY_SOURCES), `${route} needs a layout source`).toContain(route);
+          const source = UTILITY_SOURCES[route];
+          if (source) {
+            const [label, kind, handled] = source;
+            const pdf = await PDFDocument.create(); pdf.addPage([200, 100]);
+            await page.getByLabel(label, { exact: true }).setInputFiles(kind === "heic" ? HEIC : kind === "image" ? ONE : { name: "layout.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) });
+            await expect(page.getByRole("main").getByText(handled).first()).toBeVisible();
+          }
+          // Settings are inline, so open every optional group before measuring.
+          await page.getByRole("main").locator("details").evaluateAll((groups) => { for (const group of groups) (group as HTMLDetailsElement).open = true; });
+          expect(await check(page, null, phone), `${route} utility`).toEqual([]);
           continue;
         }
         await page.getByTestId("file-input").setInputFiles([...files]);

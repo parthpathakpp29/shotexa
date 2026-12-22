@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { PNG } from "pngjs";
 import { PDFDocument, rgb } from "pdf-lib";
+import encode from "qr";
 import { sitemapPaths } from "@/config/routes";
 
 test.use({ actionTimeout: 10_000, navigationTimeout: 25_000 });
@@ -57,6 +58,12 @@ test("Image Resizer rejects unusable maximums and checks real output bytes", asy
   const maximum = page.getByLabel("Maximum", { exact: true });
   const resize = page.getByRole("button", { name: "Resize images" });
   await expectRejected(page, maximum, resize);
+
+  // The error text must not stretch the field beside it.
+  await maximum.fill("0");
+  await resize.click();
+  await expect(maximum).toHaveAttribute("aria-invalid", "true");
+  expect((await page.getByLabel("Minimum", { exact: true }).boundingBox())!.height).toBeLessThan(60);
 
   await maximum.fill("");
   await resize.click();
@@ -241,6 +248,33 @@ test("a finished job is visible near the action, announced and keeps focus", asy
   await expect(page.getByRole("heading", { name: "Images and results" })).toBeInViewport();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(cue).toBeHidden();
+});
+
+/** A 12-megapixel sheet with a small code, like a phone photo taken from too far away. */
+function distantCode(payload: string) {
+  const image = new PNG({ width: 4096, height: 3072 });
+  image.data.fill(255);
+  const modules = encode(payload, "raw", { ecc: "medium", border: 4 });
+  const pixels = 4;
+  modules.forEach((row, y) => row.forEach((dark, x) => {
+    if (!dark) return;
+    for (let dy = 0; dy < pixels; dy++) for (let dx = 0; dx < pixels; dx++) image.data.fill(0, ((1500 + y * pixels + dy) * image.width + 2000 + x * pixels + dx) * 4, ((1500 + y * pixels + dy) * image.width + 2000 + x * pixels + dx) * 4 + 3);
+  }));
+  return { name: "distant.png", mimeType: "image/png", buffer: PNG.sync.write(image) };
+}
+
+test("QR Code Scanner reads a small code in a large photo on its sharper second pass", async ({ page }) => {
+  const payload = "https://example.com/shotexa-distant-code";
+  await page.goto("/qr-code-scanner");
+  await page.getByLabel("Choose an image", { exact: true }).setInputFiles(distantCode(payload));
+  await expect(page.getByRole("region", { name: "Decoded QR result" }).getByText(payload, { exact: true })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /drawImage|detached|No readable/ })).toHaveCount(0);
+});
+
+test("QR Code Scanner explains a large photo without a code", async ({ page }) => {
+  await page.goto("/qr-code-scanner");
+  await page.getByLabel("Choose an image", { exact: true }).setInputFiles(png("no-code.png", 1500, 900));
+  await expect(page.getByRole("alert").filter({ hasText: "No readable QR code found." })).toBeVisible();
 });
 
 test("public and restricted routes match the V3 release policy", async ({ request }) => {

@@ -157,7 +157,7 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
           <summary className="cursor-pointer font-medium">File-size requirements</summary>
           <div className="mt-3 grid gap-3">
             <div className="flex flex-wrap gap-1.5">{[20, 50, 100].map(target => <Button variant="secondary" key={target} onClick={() => { setSizeUnit("KB"); update({ minimum: 0 }); changeMaximum(String(target)); }}>{target} KB</Button>)}</div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 items-start gap-3">
               <Field label="Minimum"><input className={control} type="number" min="0" step="any" value={options.minimum / bytesUnit || ""} placeholder="None" onChange={event => update({ minimum: Math.ceil(Number(event.target.value) * bytesUnit) })} /></Field>
               <Field label="Maximum" error={maximumError}><input ref={maximumInput} className={control} type="text" inputMode="decimal" autoComplete="off" value={maximumEntry} placeholder="None" onChange={event => changeMaximum(event.target.value)} /></Field>
             </div>

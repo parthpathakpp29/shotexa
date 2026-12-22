@@ -160,7 +160,7 @@ export function PdfCompressor() {
             changeTarget(formatSizeLimit(bytes, next));
           }}>{bytes >= 1_000_000 ? `${bytes / 1_000_000} MB` : `${bytes / 1000} KB`}</Button>)}
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-start gap-3">
           <Field label="Maximum size" error={targetError}><input ref={targetInput} className={control} type="text" inputMode="decimal" autoComplete="off" value={targetEntry} placeholder="Optional" onChange={event => changeTarget(event.target.value)} /></Field>
           <Field label="Size unit"><select className={control} value={unit} onChange={event => {
             const next = event.target.value as SizeUnit;

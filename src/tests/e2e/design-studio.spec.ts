@@ -169,7 +169,7 @@ test("landing pages serve canonical SSR content, social images, and lightweight 
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.ok()).toBe(true);
   const xml = await sitemap.text();
-  expect(xml.match(/<loc>/g)).toHaveLength(52);
+  expect(xml.match(/<loc>/g)).toHaveLength(60);
   const titles = new Set<string>();
   const descriptions = new Set<string>();
   const socialImages = new Set<string>();

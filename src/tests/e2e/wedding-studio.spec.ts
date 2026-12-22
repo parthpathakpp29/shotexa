@@ -89,7 +89,8 @@ test("all designs render, photo stays local, styling and long text remain usable
   await page.getByLabel("Occasion",{exact:true}).selectOption(template.occasion);
   await page.locator("#wedding-editor").getByRole("button",{name:template.name,exact:false}).click();
   await ready(page);
-  await expect(page.locator('[aria-pressed="true"]')).toHaveCount(1);
+  // The gallery card for the same design is also pressed, so count within the editor.
+  await expect(page.locator('#wedding-editor [aria-pressed="true"]')).toHaveCount(1);
  }
  await page.getByLabel("Occasion",{exact:true}).selectOption("Mehndi");
  await page.getByRole("textbox",{name:"First name",exact:true}).fill("A very long first name with many family names");

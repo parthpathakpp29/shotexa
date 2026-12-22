@@ -139,7 +139,8 @@ export async function scanQrPhoto(file: File, signal: AbortSignal) {
     const result = await scanQrPixels(bitmap, bitmap.width, bitmap.height);
     signal.throwIfAborted();
     if (result !== null || Math.max(bitmap.width, bitmap.height) <= 1280) return result;
-    return scanQrPixels(bitmap, bitmap.width, bitmap.height, 2048);
+    // Await here so the bitmap stays open until the sharper second pass has read it.
+    return await scanQrPixels(bitmap, bitmap.width, bitmap.height, 2048);
   } finally { bitmap.close(); }
 }
 

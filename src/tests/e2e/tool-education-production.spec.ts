@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { TOOL_CONTENT } from "@/config/tool-content";
 import { LIVE_TOOLS, TOOL_LIST, TOOLS } from "@/config/tools";
+import { UTILITY_TOOLS } from "@/config/utility-tools";
 import { BUILT_IN_WORKFLOWS } from "@/core/workflows/recipes";
 
 const CAPTURE = !!process.env.CAPTURE_V2_UX;
@@ -32,10 +33,11 @@ test.describe("Tool pages teach without getting in the way", () => {
 
       const education = page.getByTestId("tool-education");
       await expect(education, id).toBeVisible();
-      // PDF/SVG converters accept documents in their own converter, rather than the
-      // screenshot uploader. Keep the same ordering assertion for both real surfaces.
+      // PDF/SVG converters and the V3 utilities accept files in their own workspace, rather
+      // than the screenshot uploader. Keep the same ordering assertion for every real surface.
       const inputSurface = id === "pdf-to-jpg" || id === "svg-to-png"
-        ? page.getByTestId(`${id}-converter`) : page.getByTestId("dropzone");
+        ? page.getByTestId(`${id}-converter`)
+        : id in UTILITY_TOOLS ? page.getByRole("main").locator("header + *") : page.getByTestId("dropzone");
       await expect(inputSurface, id).toBeVisible();
       const dropzone = (await inputSurface.boundingBox())!;
       const explanation = (await education.boundingBox())!;

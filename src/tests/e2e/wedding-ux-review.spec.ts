@@ -25,7 +25,9 @@ for(const config of WEDDING_PAGES)test(config.h1+" exposes clear discovery, craw
   expect(await page.locator('#wedding-gallery figure').first().getAttribute("data-template-id")).toBe(ordered[0].id);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const strip=page.getByRole("group",{name:"Templates",exact:true});const visible=strip.getByRole("button").first();await expect(visible).toHaveAttribute("aria-pressed","true");
-  const first=await visible.locator("img").boundingBox(),second=await strip.getByRole("button").nth(1).locator("img").boundingBox();expect(Math.abs(first!.y-second!.y)).toBeLessThan(2);
+  await expect(strip.getByRole("button")).toHaveCount(expected.length);
+  // An occasion with one design has no second thumbnail to align with.
+  if(expected.length>1){const first=await visible.locator("img").boundingBox(),second=await strip.getByRole("button").nth(1).locator("img").boundingBox();expect(Math.abs(first!.y-second!.y)).toBeLessThan(2);}
   const navigation=page.getByRole("navigation",{name:"Wedding Studio occasions"});for(const other of WEDDING_PAGES.filter(p=>p.path!==config.path))await expect(navigation.getByRole("link",{name:other.h1,exact:true})).toHaveAttribute("href",other.path);
   if(name==="desktop")await expect(page.locator('header').first().getByRole("link",{name:"Wedding Studio",exact:true})).toHaveAttribute("href","/wedding-invitation-maker");
   else{await page.getByRole("button",{name:"Open menu",exact:true}).click();await expect(page.getByRole('navigation',{name:'Mobile',exact:true}).getByRole("link",{name:"Wedding Studio",exact:true})).toBeVisible();await page.keyboard.press("Escape");}
