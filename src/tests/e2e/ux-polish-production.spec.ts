@@ -57,6 +57,28 @@ test.describe("Phase 3E shared interaction system", () => {
     await expect(page.getByTestId("viewport-zoom")).toHaveText("100%");
   });
 
+  test("wheel zoom survives a re-render before its animation frame", async ({ page }) => {
+    await openEditor(page);
+    const viewport = page.getByTestId("editor-viewport");
+    const zoom = page.getByTestId("viewport-zoom");
+    await viewport.hover();
+    // Space changes state synchronously, so the hook re-renders while the wheel update is still queued.
+    await viewport.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      el.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -260, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", key: " ", bubbles: true }));
+    });
+    await viewport.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space", key: " ", bubbles: true })));
+    await expect(zoom).not.toHaveText("Fit");
+    const first = await zoom.innerText();
+    await viewport.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      el.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -120, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }));
+    });
+    await expect(zoom).not.toHaveText(first);
+  });
+
   test("Space plus drag pans without replacing the active crop interaction", async ({ page }) => {
     await openEditor(page);
     const viewport = page.getByTestId("editor-viewport");

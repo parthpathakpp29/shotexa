@@ -8,6 +8,7 @@ Recorded 22 December 2026. The owner approved these decisions for the controlled
 | HEIC decoding stays native | The browser's own decoder is the only approved path. No bundled HEIC/HEVC decoder may ship until the [distribution review](../v2.1/HEIC-LICENSE-RELEASE.md) is resolved. |
 | Decoder build guard restored | `postbuild` runs `scripts/check-heic-decoder.mjs`, which fails the build if a restricted decoder package, file or compiled signature appears. It replaces the V2.1 script, which also rejected the route name itself. |
 | PDF batches are transactional | JPG to PDF and Merge PDF refuse a whole new selection when one file is invalid, name that file, and keep existing pages. |
+| Scroll-zoom fix approved, 23 December 2026 | The shared zoom hook, `src/lib/use-viewport.ts`, could ignore the scroll wheel until the tool was reopened if it re-rendered before the queued frame. The defect predates V3. |
 | Prefetch optimisation deferred | The mobile directory transfer finding is optional and is not part of this candidate. |
 
 ## Constraints for a V3 release

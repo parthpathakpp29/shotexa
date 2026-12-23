@@ -117,6 +117,13 @@ export function useViewportInteraction({
     scroller.scrollTop += rect.top - (anchor.clientY - anchor.worldY * scale);
   }, [contentRef, fitScale, scrollRef, zoom]);
 
+  // Only unmounting cancels a queued wheel zoom. The listeners below are rebound on re-render, which must not drop it.
+  useEffect(() => () => {
+    if (wheelFrame.current !== null) cancelAnimationFrame(wheelFrame.current);
+    wheelFrame.current = null;
+    queuedWheel.current = null;
+  }, []);
+
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -230,7 +237,6 @@ export function useViewportInteraction({
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     return () => {
-      if (wheelFrame.current !== null) cancelAnimationFrame(wheelFrame.current);
       el.removeEventListener("pointerenter", activate);
       el.removeEventListener("pointerleave", deactivate);
       el.removeEventListener("focusin", activate);
