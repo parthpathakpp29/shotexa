@@ -57,6 +57,87 @@ test.describe("Shotexa V2.0D Screenshot to Data", () => {
   });
 });
 
+test.describe("Shotexa V2.0D region selection", () => {
+  test.use({ viewport: { width: 1440, height: 960 } });
+
+  type Step = [type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel", x: number, y: number, pointerId?: number];
+  // Dispatches every step in one task, so React cannot redraw between them. Positions are fractions of the source.
+  async function burst(page: Page, steps: Step[]) {
+    await page.getByTestId("structured-source").evaluate((element, list) => {
+      element.setPointerCapture = () => {};
+      const box = element.getBoundingClientRect();
+      for (const [type, x, y, pointerId = 1] of list) element.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, isPrimary: pointerId === 1, button: 0, buttons: type === "pointerdown" || type === "pointermove" ? 1 : 0, clientX: box.x + x * box.width, clientY: box.y + y * box.height }));
+    }, steps);
+  }
+  async function expectRegion(page: Page, x: number, y: number, w: number, h: number) {
+    const label = page.getByText(/^x \d+ · y \d+ · \d+ × \d+ px$/);
+    await expect(label).toBeVisible();
+    // The fixture is captured at the browser's pixel ratio, so its size differs between projects.
+    const size = await page.getByRole("region", { name: "Source screenshot" }).getByText(/^\d+ × \d+ px$/).innerText();
+    const [width, height] = size.match(/\d+/g)!.map(Number);
+    // Polled, because an earlier selection's label can still be on screen.
+    await expect.poll(async () => {
+      const found = (await label.innerText()).match(/\d+/g)!.map(Number);
+      return Math.max(...[x * width, y * height, w * width, h * height].map((expected, index) => Math.abs(found[index] - expected))) / width;
+    }).toBeLessThanOrEqual(.0025);
+    await expect(page.getByRole("button", { name: "Select region" })).toBeVisible();
+  }
+  async function expectNoRegion(page: Page) {
+    // Two frames let any late update land before absence is checked.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(page.getByRole("button", { name: "Use entire screenshot" })).toBeDisabled();
+    await expect(page.getByTestId("structured-source").locator(":scope > div")).toHaveCount(0);
+  }
+  test.beforeEach(async ({ page, context }, testInfo) => {
+    await open(page, await fixture(context, testInfo));
+    await page.getByRole("button", { name: "Select region" }).click();
+  });
+
+  test("a rapid drag keeps the area up to the release point", async ({ page }) => {
+    await burst(page, [["pointerdown", .1, .1], ["pointermove", .3, .3], ["pointerup", .6, .5]]);
+    await expectRegion(page, .1, .1, .5, .4);
+  });
+
+  test("a normal drag previews and keeps the selected area", async ({ page }) => {
+    const source = page.getByTestId("structured-source"), box = (await source.boundingBox())!;
+    await page.mouse.move(box.x + box.width * .7, box.y + box.height * .6); await page.mouse.down();
+    await page.mouse.move(box.x + box.width * .4, box.y + box.height * .4);
+    // Pointer down draws an empty preview, so wait until the dragged area itself is visible.
+    await expect.poll(async () => (await source.locator(":scope > div").boundingBox())?.width ?? 0).toBeGreaterThan(box.width * .25);
+    await page.mouse.move(box.x + box.width * .2, box.y + box.height * .2); await page.mouse.up();
+    await expectRegion(page, .2, .2, .5, .4);
+  });
+
+  test("a cancelled drag, a second pointer and a click select nothing", async ({ page }) => {
+    await burst(page, [["pointerdown", .1, .1], ["pointermove", .6, .6], ["pointercancel", 0, 0], ["pointermove", .8, .8], ["pointerup", .8, .8]]);
+    await expectNoRegion(page);
+    await burst(page, [["pointerdown", .1, .1], ["pointermove", .5, .5], ["pointerup", .9, .9, 2], ["pointercancel", 0, 0]]);
+    await expectNoRegion(page);
+    await burst(page, [["pointerdown", .5, .5], ["pointerup", .5, .5]]);
+    await expectNoRegion(page);
+    // Leaving selection mode during a drag discards it, even though the pointer is released later.
+    await burst(page, [["pointerdown", .1, .1], ["pointermove", .6, .6]]);
+    await page.getByRole("button", { name: "Cancel selection" }).press("Enter");
+    await burst(page, [["pointerup", .6, .6]]);
+    await expectNoRegion(page);
+    // Selection still works afterwards.
+    await page.getByRole("button", { name: "Select region" }).click();
+    await burst(page, [["pointerdown", .2, .2], ["pointermove", .5, .5], ["pointerup", .7, .6]]);
+    await expectRegion(page, .2, .2, .5, .4);
+  });
+
+  test("each new selection replaces the last one", async ({ page }) => {
+    for (const [index, [x, y, right, bottom]] of [[.1, .1, .5, .5], [.3, .2, .9, .8], [.05, .6, .4, .95]].entries()) {
+      if (index) await page.getByRole("button", { name: "Select region" }).click();
+      await burst(page, [["pointerdown", x, y], ["pointermove", (x + right) / 2, (y + bottom) / 2], ["pointerup", right, bottom]]);
+      await expectRegion(page, x, y, right - x, bottom - y);
+      await expect(page.getByTestId("structured-source").locator(":scope > div")).toHaveCount(1);
+    }
+    await page.getByRole("button", { name: "Use entire screenshot" }).click();
+    await expectNoRegion(page);
+  });
+});
+
 test.describe("Shotexa V2.0D mobile", () => {
   test.use({ viewport: { width: 390, height: 844 } });
   test("390px exposes source, scrolling table editor, review and every export format", async ({ page, context }, testInfo) => {
