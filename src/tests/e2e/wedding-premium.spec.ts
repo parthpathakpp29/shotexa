@@ -10,6 +10,7 @@ const save=(name:string,bytes:Buffer)=>{if(capture){mkdirSync(evidence,{recursiv
 async function ready(page:Page){await expect(page.getByRole("button",{name:/^Download (PNG|JPG|PDF)$/})).toBeEnabled({timeout:30000});}
 async function choose(page:Page,id:string){
  const template=PREMIUM_TEMPLATES.find(t=>t.id===id)!;
+ await ready(page); // An occasion chosen before hydration is reset.
  await page.getByLabel("Occasion",{exact:true}).selectOption(template.occasion);
  await page.locator("#wedding-editor").getByRole("button",{name:new RegExp(template.name)}).click();
  await ready(page);await expect(page.getByTestId("wedding-preview")).toHaveAttribute("data-template-id",id);
