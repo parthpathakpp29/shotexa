@@ -42,7 +42,7 @@ export const UTILITY_TOOLS: Record<UtilityId, ToolConfig> = {
   "heic-to-jpg": {
     id: "heic-to-jpg", name: "HEIC Converter", route: "/heic-to-jpg", status: "live", category: "edit", icon: "convert", minFiles: 1, standalone: true,
     summary: "Convert supported HEIC photos with your browser’s native decoder.",
-    seo: { h1: "HEIC to JPG Converter", title: "HEIC to JPG, PNG or WebP in Supported Safari | Shotexa", description: "Convert supported HEIC still photos to JPG, PNG or WebP with native browser decoding. Check file sizes, preview results and download a batch as a ZIP." },
+    seo: { h1: "HEIC to JPG Converter", title: "HEIC to JPG or PNG in Supported Safari | Shotexa", description: "Convert iPhone HEIC photos to JPG or PNG in your browser with their colours kept. Check file sizes, preview results and download a batch as a ZIP." },
     continueWith: ["image-resizer", "jpg-to-pdf"],
   },
 };

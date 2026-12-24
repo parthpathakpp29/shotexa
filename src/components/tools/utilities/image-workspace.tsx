@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- The source and result are private Blob URLs. */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PHOTO_ACCEPT } from "@/core/image-encode/photo-input";
 import { FORMAT_EXT, type OutputFormat } from "@/core/image-encode/formats";
@@ -26,6 +26,12 @@ const modes = {
   crop: "Fill the exact box, trimming the edges around the centre.",
   stretch: "Fill the exact box by scaling each axis independently.",
 };
+/** Safari answers a WebP request with a PNG. */
+const canCreateWebp = () => new Promise<boolean>(resolve => {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  canvas.toBlob(blob => resolve(blob?.type === "image/webp"), "image/webp");
+});
 type Result = { source: File; name: string; originalPreview?: Blob; value?: ResizedImage; limited?: boolean; error?: string };
 
 export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
@@ -47,6 +53,17 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
   const original = useBlobUrl(result?.originalPreview);
   const output = useBlobUrl(result?.value?.blob);
   const entries = results.flatMap(({ name, value }) => value ? [{ name, input: value.blob }] : []);
+
+  const [webp, setWebp] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void canCreateWebp().then(supported => {
+      if (!active || supported) return;
+      setWebp(false);
+      setOptions(prev => prev.format === "webp" ? { ...prev, format: "jpeg" } : prev);
+    });
+    return () => { active = false; };
+  }, []);
 
   function update(patch: Partial<ResizeOptions>) {
     setOptions(prev => ({ ...prev, ...patch }));
@@ -148,11 +165,12 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
         </>}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Format"><select className={control} value={options.format} onChange={event => update({ format: event.target.value as OutputFormat })}>
-            <option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option>
+            <option value="jpeg">JPEG</option><option value="png">PNG</option>{webp && <option value="webp">WebP</option>}
           </select></Field>
           {options.format !== "png" && <Field label="Quality (%)"><input className={control} type="number" min={50} max={100} value={Math.round(options.quality * 100) || ""} onChange={event => update({ quality: Number(event.target.value) / 100 })} /></Field>}
           {options.format === "jpeg" && <Field label="JPEG background"><input className={control} type="color" value={options.background} onChange={event => update({ background: event.target.value })} /></Field>}
         </div>
+        {!webp && <p className={muted}>This browser cannot create WebP files, so JPEG and PNG are available.</p>}
         {!heic && <details className="rounded-lg border border-line p-3" open={limitsOpen} onToggle={event => setLimitsOpen(event.currentTarget.open)}>
           <summary className="cursor-pointer font-medium">File-size requirements</summary>
           <div className="mt-3 grid gap-3">
@@ -185,7 +203,7 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
           {results.map((row, index) => <li key={index} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-2">
             <div className="min-w-0 flex-1">
               <button type="button" aria-pressed={selected === index} className="min-h-9 max-w-full break-all text-left text-sm font-semibold text-accent-ink underline underline-offset-4" onClick={() => setSelected(index)}>{row.source.name}</button>
-              {row.value && <p className={row.value.meetsRange ? muted : "text-sm leading-relaxed text-error"}>{row.value.width} × {row.value.height} px · {row.value.blob.size.toLocaleString("en-US")} bytes · {row.value.meetsRange ? row.limited ? "Within size requirements" : "Ready" : "Outside requested size range"}{row.value.dimensionReduced ? " · dimensions reduced" : ""}</p>}
+              {row.value && <p className={row.value.meetsRange ? muted : "text-sm leading-relaxed text-error"}>{row.value.width} × {row.value.height} px · {row.value.blob.size.toLocaleString("en-US")} bytes · {row.value.meetsRange ? row.limited ? "Within size requirements" : "Ready" : "Outside requested size range"}{row.value.dimensionReduced ? " · dimensions reduced" : ""}{row.value.convertedToSrgb ? " · colours converted to sRGB" : ""}</p>}
               {row.error && <p className="text-sm text-error">{row.error}</p>}
             </div>
             {row.value && <DownloadButton blob={row.value.blob} name={row.name} />}

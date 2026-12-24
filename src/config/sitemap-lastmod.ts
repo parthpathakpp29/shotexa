@@ -13,7 +13,7 @@ export const SITEMAP_LASTMOD: Readonly<Record<string, string>> = {
   "/merge-pdf": "2026-12-21",
   "/qr-code-generator": "2026-12-21",
   "/qr-code-scanner": "2026-12-21",
-  "/heic-to-jpg": "2026-12-21",
+  "/heic-to-jpg": "2026-12-24",
   "/screenshot-to-pdf": "2026-12-21",
   "/alternatives/cleanshot-x": "2026-12-11",
   "/alternatives/convertio": "2026-12-11",

@@ -29,6 +29,14 @@ export interface ResizedImage extends Size {
   original: Size;
   meetsRange: boolean;
   dimensionReduced: boolean;
+  /** The source had wider colours than this browser can export, so they were converted to sRGB. */
+  convertedToSrgb?: boolean;
+}
+
+/** The profile sits before the image data, so the first bytes are enough. */
+async function hasColorProfile(blob: Blob) {
+  const head = new Uint8Array(await blob.slice(0, 4096).arrayBuffer());
+  return /ICC_PROFILE\0|iCCP|cICP|ICCP/.test(new TextDecoder("latin1").decode(head));
 }
 
 export function resizeBox(source: Size, options: ResizeOptions): Size {
@@ -60,13 +68,18 @@ export function resizePlacement(source: Size, box: Size, mode: ResizeMode) {
   return { width, height, x: (canvas.width - width) / 2, y: (canvas.height - height) / 2, canvas };
 }
 
+/**
+ * With `wide`, renders in Display P3 and embeds that profile. If the browser cannot do both, the photo
+ * is converted to sRGB instead, because P3 values without a profile would display with wrong colours.
+ */
 export async function resizeBitmap(
-  image: ImageBitmap,
+  image: ImageBitmap | HTMLImageElement,
   options: ResizeOptions,
   signal?: AbortSignal,
   progress?: (fraction: number) => void,
+  wide = false,
 ): Promise<ResizedImage> {
-  const original = { width: image.width, height: image.height };
+  const original = "naturalWidth" in image ? { width: image.naturalWidth, height: image.naturalHeight } : { width: image.width, height: image.height };
   const initial = resizeBox(original, options);
   const { minimum, maximum, format, quality } = options;
   if (!Number.isFinite(quality) || quality < 0.5 || quality > 1) throw new Error("Choose an image quality between 50 and 100%.");
@@ -74,12 +87,17 @@ export async function resizeBitmap(
   if (!Number.isSafeInteger(minimum) || minimum < 0 || !validMaximum) {
     throw new Error("Enter a valid size range. The minimum must be at or below the maximum.");
   }
-  const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(1, 1) : document.createElement("canvas");
+  const inSrgb = async () => ({ ...await resizeBitmap(image, options, signal, progress), convertedToSrgb: true });
+  const canvas = !wide && typeof OffscreenCanvas === "function" ? new OffscreenCanvas(1, 1) : document.createElement("canvas");
   const count = options.reduceDimensions && maximum !== null ? 4 : 1;
   let nearest: ResizedImage | undefined;
   let box = initial;
   const distance = (size: number) => size < minimum ? minimum - size : maximum !== null && size > maximum ? size - maximum : 0;
   try {
+    if (wide) {
+      const settings = (canvas as HTMLCanvasElement).getContext("2d", { colorSpace: "display-p3" })?.getContextAttributes?.();
+      if (settings?.colorSpace !== "display-p3") return await inSrgb();
+    }
     for (let round = 0; round < count; round++) {
       signal?.throwIfAborted();
       const placement = resizePlacement(original, box, options.mode);
@@ -120,6 +138,10 @@ export async function resizeBitmap(
     }
     signal?.throwIfAborted();
     if (!nearest) throw new Error("No image could be encoded.");
+    if (wide && !await hasColorProfile(nearest.blob)) {
+      canvas.width = canvas.height = 0;
+      return await inSrgb();
+    }
     const header = await readImageSize(nearest.blob);
     if (header?.width !== nearest.width || header.height !== nearest.height || header.format !== format) throw new Error("The encoded image did not pass validation.");
     progress?.(1);

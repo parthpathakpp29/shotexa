@@ -5,6 +5,7 @@ Recorded 22 December 2026. The owner approved these decisions for the controlled
 | Decision | Effect |
 | --- | --- |
 | V3 scope approved | Image Resizer, Compress PDF, JPG to PDF, Merge PDF, QR Code Generator, QR Code Scanner, HEIC Converter, About and the conditional Contact page. This supersedes the V1 exclusions of HEIC, generic PDF tools and generic image tools for these pages only. It does not approve additional features. |
+| HEIC colour and size | Approved 24 December 2026: standard iPhone Display P3 photos up to 24 MP convert in the browser with their colour profile. The shared limit is 24.5 million pixels. 48 MP support is deferred. WebP is offered only where the browser can create it. |
 | HEIC decoding stays native | The browser's own decoder is the only approved path. No bundled HEIC/HEVC decoder may ship until the [distribution review](../v2.1/HEIC-LICENSE-RELEASE.md) is resolved. |
 | Decoder build guard restored | `postbuild` runs `scripts/check-heic-decoder.mjs`, which fails the build if a restricted decoder package, file or compiled signature appears. It replaces the V2.1 script, which also rejected the route name itself. |
 | PDF batches are transactional | JPG to PDF and Merge PDF refuse a whole new selection when one file is invalid, name that file, and keep existing pages. |

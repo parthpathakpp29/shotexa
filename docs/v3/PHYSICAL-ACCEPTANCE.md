@@ -1,6 +1,6 @@
 # Shotexa V3 physical-device acceptance checklist
 
-Updated 22 December 2026. **Every item is open.** No physical-device evidence exists yet.
+Updated 24 December 2026. **Every item is open.** No physical-device evidence exists yet.
 
 Desktop Playwright WebKit is not Safari, a synthetic camera stream is not a camera, and decoding an exported image is not a printed scan. None of those can close an item here.
 
@@ -13,12 +13,14 @@ Run on **iPhone Safari**, **iPad Safari** and **macOS Safari**. Pick the origina
 | # | Check | Pass |
 | --- | --- | --- |
 | 1.1 | The compatibility note is visible beside the picker before converting | ☐ |
-| 1.2 | `basic-8bit-srgb.heic` converts to JPEG, PNG and WebP at 1600 × 1200 | ☐ |
+| 1.2 | `basic-8bit-srgb.heic` converts to JPEG and PNG at 1600 × 1200. WebP is not offered in Safari, and a note says why | ☐ |
 | 1.3 | `orientation-6.heic` converts at 1200 × 800 with the chart corners in the right order | ☐ |
 | 1.4 | Colours match the original in Photos or Preview, and the shown byte size matches the saved file | ☐ |
 | 1.5 | A batch of both files downloads as a working ZIP | ☐ |
-| 1.6 | Output from a real camera SDR photo has no location metadata | ☐ |
-| 1.7 | An HDR, sequence or damaged file shows a clear error and no download | ☐ |
+| 1.6 | An original iPhone photo with location on (12 MP, and 24 MP on iPhone 15 or later) converts. The output has no location metadata | ☐ |
+| 1.7 | A sequence, damaged or 48 MP file shows a clear error and no download. A normal iPhone photo taken with HDR on converts | ☐ |
+| 1.8 | A colourful iPhone photo keeps its colours: the saved JPEG matches the original side by side in Photos or Preview, its profile is Display P3, and no “converted to sRGB” note appears | ☐ |
+| 1.9 | Three 24 MP photos in one batch convert on the oldest available iPhone without the page reloading | ☐ |
 
 ## 2. Camera and QR scanner
 

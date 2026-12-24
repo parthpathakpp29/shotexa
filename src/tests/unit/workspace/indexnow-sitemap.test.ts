@@ -43,7 +43,8 @@ it("dates the reviewed editorial changes and omits unverified dates", () => {
   const entries = sitemap();
   expect(entries.length).toBe(sitemapPaths().length);
   expect(entries.filter((entry) => entry.lastModified)).toHaveLength(39);
-  for (const path of ["/about", "/tools", "/privacy", "/image-resizer", "/compress-pdf", "/jpg-to-pdf", "/merge-pdf", "/qr-code-generator", "/qr-code-scanner", "/heic-to-jpg"]) {
+  expect(entries.find(entry => entry.url.endsWith("/heic-to-jpg"))?.lastModified).toBe("2026-12-24");
+  for (const path of ["/about", "/tools", "/privacy", "/image-resizer", "/compress-pdf", "/jpg-to-pdf", "/merge-pdf", "/qr-code-generator", "/qr-code-scanner"]) {
     expect(entries.find(entry => entry.url.endsWith(path))?.lastModified).toBe("2026-12-21");
   }
   for (const path of ["/design-studio", "/wedding-invitation-maker", "/mehndi-invitation-maker",

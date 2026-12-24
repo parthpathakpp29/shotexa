@@ -1,7 +1,8 @@
 import { readImageSize } from "@/core/image/image-size";
 
 export type RasterFormat = "png" | "jpg";
-export const MAX_RASTER_PIXELS = 24_000_000;
+/** Covers a 24 MP iPhone photo, which is 5712 x 4284 = 24,470,208 pixels. */
+export const MAX_RASTER_PIXELS = 24_500_000;
 export const mimeFor = (format: RasterFormat) => format === "png" ? "image/png" : "image/jpeg";
 
 export function assertRasterSize(width: number, height: number): void {

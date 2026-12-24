@@ -140,7 +140,9 @@ export const UTILITY_CONTENT: Record<UtilityId, ToolContent> = {
     ],
     faq: [
       { q: "Can I convert HEIC in Chrome or Firefox?", a: "Most Chrome and Firefox configurations lack native HEIC image decoding. Use a device with a supported native decoder, or export a JPEG from the operating system photo app." },
-      { q: "What happens to HDR, motion and color profiles?", a: "The workspace accepts conservative still-image SDR variants. It refuses recognized HDR, sequence and custom-profile variants. Exports are browser-rendered SDR images and omit source profiles." },
+      { q: "What happens to colours and HDR?", a: "Standard iPhone photos keep their Display P3 colours, and the colour profile is saved in the exported file. If your browser cannot do that, the photo is converted to sRGB and the result says so. Exports use the photo’s standard version, without its extra HDR brightness." },
+      { q: "How large can a photo be?", a: "Up to 24 MP and 25 MB. For a 48 MP photo, export a smaller JPEG from Photos first." },
+      { q: "Why is WebP missing from the format list?", a: "Safari cannot create WebP files, so the list offers JPEG and PNG there." },
       { q: "What if my phone saves a Live Photo?", a: "Export a single SDR still from your photo app first. Motion components and sequence containers cannot be converted here." },
     ],
   },

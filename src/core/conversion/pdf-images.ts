@@ -1,4 +1,4 @@
-import { assertRasterSize, encodeCanvas, releaseCanvas, type RasterFormat } from "./raster";
+import { assertRasterSize, encodeCanvas, MAX_RASTER_PIXELS, releaseCanvas, type RasterFormat } from "./raster";
 import vendorAssets from "@/config/vendor-assets.json";
 
 export const MAX_PDF_BYTES = 60 * 1024 * 1024;
@@ -19,7 +19,7 @@ export async function openPdf(file: File, options: { signal?: AbortSignal; stric
   checkPdfCancellation(signal);
   const task = pdfjs.getDocument({
     data, isEvalSupported: false, disableAutoFetch: true, disableStream: true, stopAtErrors: options.strict,
-    maxImageSize: options.strict ? 24_000_000 : undefined,
+    maxImageSize: options.strict ? MAX_RASTER_PIXELS : undefined,
     standardFontDataUrl: typeof window === "undefined" ? undefined : new URL(vendorAssets.pdfPreview.standardFontPath, window.location.origin).href,
   });
   const cancel = () => { void task.destroy().catch(() => undefined); };
