@@ -10,6 +10,7 @@ import { PdfConversionTool } from "./pdf-conversion-tool";
 import { baseName, type RasterFormat } from "@/core/conversion/raster";
 import { convertSvg, sanitizeSvg } from "@/core/conversion/svg";
 import { downloadAsset, downloadBlob } from "@/core/runtime/runtime";
+import { startToolProcessing, trackAnalyticsEvent } from "@/lib/analytics";
 
 type Kind = "pdf-to-jpg" | "svg-to-png";
 type Result = { id: string; name: string; width: number; height: number; error?: never } | { id?: never; name: string; error: string; width?: never; height?: never };
@@ -69,6 +70,7 @@ function SvgConversionTool({ tool, initialFormat, testId }: { tool: Kind; initia
       const url = URL.createObjectURL(new Blob([parsed.svg], { type: "image/svg+xml" }));
       previewUrls.current.push(url);
       setSvgPreview(url); setSvg(parsed.svg); setSvgName(file.name);
+      trackAnalyticsEvent("tool_file_added");
       setOriginalSize({ width: parsed.width, height: parsed.height });
       setWidth(Math.round(parsed.width)); setHeight(Math.round(parsed.height));
     } catch (e) {
@@ -80,14 +82,16 @@ function SvgConversionTool({ tool, initialFormat, testId }: { tool: Kind; initia
     if (busy) return;
     setBusy(true); setError(""); setResults([]);
     const output: Result[] = [];
+    const finish = startToolProcessing();
     try {
       if (!svg) throw new Error("Choose an SVG first.");
       setProgress("Rasterizing SVG…");
       const blob = await convertSvg(svg, width, height, format, background, quality / 100);
       output.push(addResult(blob, `${baseName(svgName)}.${format}`, width, height));
       setResults([...output]);
+      finish("completed");
       if (output.every((item) => item.error)) setError("No images were converted. See the file errors below.");
-    } catch (e) { setError(errorText(e)); }
+    } catch (e) { finish("failed", e); setError(errorText(e)); }
     finally { setProgress(""); setBusy(false); }
   }
 

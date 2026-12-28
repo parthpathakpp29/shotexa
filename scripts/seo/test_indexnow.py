@@ -6,12 +6,11 @@ import unittest
 from unittest.mock import Mock
 from urllib.error import URLError
 
-from indexnow import ENDPOINT, KEY_PATH, ORIGIN, Page, ReleaseError, changes, run, sitemap_entries, snapshot, submit
+from indexnow import ENDPOINT, ORIGIN, Page, ReleaseError, changes, key_url, run, sitemap_entries, snapshot, submit
 
 RELEASE = "dpl_candidate123"
 KEY = "test-Batch3-key"
-ENV = {"INDEXNOW_VERCEL_TOKEN": "mock-only", "INDEXNOW_VERCEL_PROJECT_ID": "prj_mock",
-       "INDEXNOW_ENABLED": "true", "INDEXNOW_KEY": KEY}
+ENV = {"INDEXNOW_ENABLED": "true", "INDEXNOW_KEY": KEY}
 
 
 def xml(entries):
@@ -43,16 +42,14 @@ class IndexNowTest(unittest.TestCase):
         self.sleep = Mock()
 
     def fetch(self, url, *, headers=None, body=None):
-        if url.startswith("https://api.vercel.com/v4/aliases/"):
-            return 200, {}, json.dumps({"alias": "shotexa.com", "projectId": "prj_mock", "deploymentId": self.active})
         if url == ENDPOINT:
             self.posts.append(json.loads(body))
             status = self.responses.pop(0)
             if isinstance(status, Exception):
                 raise status
             return *status, ""
-        if url == ORIGIN + KEY_PATH:
-            return 200, {}, self.key_file
+        if url == key_url(KEY):
+            return 200, {"X-Shotexa-Deployment": self.active}, self.key_file
         if url == ORIGIN + "/sitemap.xml":
             return 200, {}, xml(self.routes)
         if url in self.routes:
@@ -84,26 +81,43 @@ class IndexNowTest(unittest.TestCase):
         self.assertEqual(self.posts, [])
         self.assertEqual(run("submit", RELEASE, self.baseline, self.next_state, ENV, self.fetch), "received")
         self.assertEqual(len(self.posts), 1)
-        self.assertEqual(self.posts[0], {"host": "shotexa.com", "key": KEY, "keyLocation": ORIGIN + KEY_PATH,
+        self.assertEqual(self.posts[0], {"host": "shotexa.com", "key": KEY, "keyLocation": ORIGIN + "/" + KEY + ".txt",
                                          "urlList": [ORIGIN, ORIGIN + "/new", ORIGIN + "/old"]})
         self.assertEqual(run("submit", RELEASE, self.next_state, self.baseline, ENV, self.fetch), "no-changes")
         self.assertEqual(len(self.posts), 1)
 
-    def test_disabled_submit_does_not_advance_baseline(self):
-        self.seed()
-        self.routes[ORIGIN] = "Different"
-        self.assertEqual(run("submit", RELEASE, self.baseline, self.next_state,
-                             {**ENV, "INDEXNOW_ENABLED": ""}, self.fetch), "dry-run")
+    def test_switched_off_promotions_succeed_without_any_request(self):
+        fetch = Mock()
+        for env in ({}, {"INDEXNOW_KEY": KEY}, {**ENV, "INDEXNOW_ENABLED": "false"}):
+            self.assertEqual(run("submit", RELEASE, self.baseline, self.next_state, env, fetch), "disabled")
+        fetch.assert_not_called()
         self.assertFalse(self.next_state.exists())
-        self.assertEqual(self.posts, [])
 
-    def test_stale_event_and_missing_baseline_are_rejected(self):
+    def test_first_run_records_pages_without_announcing_them(self):
+        self.assertEqual(run("submit", RELEASE, self.baseline, self.next_state, ENV, self.fetch), "seeded")
+        self.assertEqual(self.posts, [])
+        self.assertEqual(run("submit", RELEASE, self.next_state, self.baseline, ENV, self.fetch), "no-changes")
+        self.assertEqual(self.posts, [])
         with self.assertRaisesRegex(ReleaseError, "No production baseline"):
-            run("submit", RELEASE, self.baseline, self.next_state, ENV, self.fetch)
+            run("dry-run", RELEASE, self.root / "absent.json", self.root / "unused.json", ENV, self.fetch)
+
+    def test_stale_event_is_rejected_after_waiting_for_the_domain(self):
         self.active = "dpl_preview"
         with self.assertRaisesRegex(ReleaseError, "not active"):
-            run("submit", RELEASE, self.baseline, self.next_state, ENV, self.fetch)
+            run("submit", RELEASE, self.baseline, self.next_state, ENV, self.fetch, self.sleep)
+        self.assertEqual([call.args[0] for call in self.sleep.call_args_list], [10, 20, 30])
+
+        def switch(_):
+            self.active = RELEASE
+        self.assertEqual(run("submit", RELEASE, self.baseline, self.next_state, ENV, self.fetch, switch), "seeded")
         self.assertEqual(self.posts, [])
+
+    def test_missing_deployment_id_or_key_stops_an_enabled_run(self):
+        self.active = ""
+        with self.assertRaisesRegex(ReleaseError, "deployment ID"):
+            run("submit", RELEASE, self.baseline, self.next_state, ENV, self.fetch)
+        with self.assertRaisesRegex(ReleaseError, "key configuration"):
+            run("submit", RELEASE, self.baseline, self.next_state, {"INDEXNOW_ENABLED": "true"}, self.fetch)
 
     def test_alias_change_during_scan_prevents_post(self):
         self.seed()
@@ -157,7 +171,7 @@ class IndexNowTest(unittest.TestCase):
         self.seed()
         self.routes[ORIGIN] = "Different"
         self.key_file = "wrong"
-        with self.assertRaisesRegex(ReleaseError, "key proof"):
+        with self.assertRaisesRegex(ReleaseError, "key file"):
             run("submit", RELEASE, self.baseline, self.next_state, ENV, self.fetch)
         self.assertEqual(self.posts, [])
         self.assertFalse(self.next_state.exists())

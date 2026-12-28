@@ -58,7 +58,7 @@ test("the real Google tag emits sanitized GA4 requests for accepted navigation",
   await page.locator('a[href="/screenshot-editor"]:visible').first().click();
   await expect(page).toHaveURL(/\/screenshot-editor$/, { timeout: 20_000 });
   await expect.poll(() => collectionUrls.filter((url) => new URL(url).searchParams.get("en") === "page_view").length, { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
-  await expect.poll(() => collectionUrls.some((url) => new URL(url).searchParams.get("en") === "tool_opened"), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => collectionUrls.some((url) => new URL(url).searchParams.get("en") === "tool_page_viewed"), { timeout: 30_000 }).toBe(true);
   // Give the Google tag's own history listener time to emit any delayed hit.
   await page.waitForTimeout(3000);
   const manualPageViews = await page.evaluate(() => (window.dataLayer ?? []).filter((entry) => {
@@ -70,7 +70,7 @@ test("the real Google tag emits sanitized GA4 requests for accepted navigation",
     return `${String(args[0])}:${String(args[1])}`;
   }));
   const actualPageViews = collectionUrls.filter((url) => new URL(url).searchParams.get("en") === "page_view").length;
-  const toolOpened = collectionUrls.filter((url) => new URL(url).searchParams.get("en") === "tool_opened").length;
+  const toolOpened = collectionUrls.filter((url) => new URL(url).searchParams.get("en") === "tool_page_viewed").length;
   const origin = new URL(page.url()).origin;
   const pageLocations = collectionUrls.filter((url) => new URL(url).searchParams.get("en") === "page_view").map((url) => new URL(url).searchParams.get("dl"));
   expect(tagResponses).toHaveLength(1);
@@ -88,7 +88,7 @@ test("the real Google tag emits sanitized GA4 requests for accepted navigation",
     expect(location).not.toContain("#");
   }
   expect(JSON.stringify(collectionUrls) + JSON.stringify(collectionBodies)).not.toContain("must-not-send");
-  expect(collectionUrls.find((url) => new URL(url).searchParams.get("en") === "tool_opened")).toContain("ep.tool_id=editor");
+  expect(collectionUrls.find((url) => new URL(url).searchParams.get("en") === "tool_page_viewed")).toContain("ep.tool_id=editor");
   expect(collectionResponses).toHaveLength(collectionUrls.length);
   expect(collectionResponses.every((status) => status === 204)).toBe(true);
   console.log(JSON.stringify({ tagStatus: tagResponses[0], collectStatus: collectionResponses[0], collectOrigin: first.origin, measurementId: first.searchParams.get("tid"), pageLocations, pageReferrers: collectionUrls.map((url) => new URL(url).searchParams.get("dr")), pageViews: actualPageViews, toolOpened }));

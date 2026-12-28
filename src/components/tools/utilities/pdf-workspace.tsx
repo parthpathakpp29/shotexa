@@ -60,7 +60,6 @@ function PdfOutput({ result }: { result?: PdfResult }) {
               return true;
             }, { track: false });
             if (sent) {
-              trackAnalyticsEvent("related_tool_opened");
               router.push("/compress-pdf");
             }
           }}>Open in Compress PDF <ArrowRight className="size-4" aria-hidden /></Button>
@@ -141,7 +140,7 @@ export function PdfCompressor() {
   return <div className="grid items-start gap-4 md:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
     <div className={panel + " grid content-start gap-4"}>
       <FileDrop multiple label="Choose PDF files" hint="Unsigned, unencrypted PDFs · up to 8" accept={PDF_ACCEPT} disabled={job.busy} onFiles={incoming => {
-        try { setFiles(addLocalFiles(files, incoming, 8)); clearResults(); setSelection(0); }
+        try { setFiles(addLocalFiles(files, incoming, 8)); if (incoming.length) trackAnalyticsEvent("tool_file_added"); clearResults(); setSelection(0); }
         catch (error) { job.setError((error as Error).message); }
       }} />
       <fieldset disabled={job.busy} className="grid min-w-0 gap-4">
@@ -236,7 +235,9 @@ export function PdfMerge() {
       }, () => { addLocalFiles([...new Set(pages.map(page => page.file))], files, 12); });
       return batch.flat();
     }, { track: false });
-    if (loaded) change([...pages, ...loaded]);
+    if (!loaded) return;
+    trackAnalyticsEvent("tool_file_added");
+    change([...pages, ...loaded]);
   }
   return <div className="grid gap-4">
     <div className={panel + " grid gap-4"}>
@@ -308,6 +309,7 @@ export function ImageToPdf() {
       return [...kept, ...added];
     }, { track: false });
     if (!next) return;
+    trackAnalyticsEvent("tool_file_added");
     setPages(next);
     clearResult();
   }

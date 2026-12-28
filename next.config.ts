@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
+const indexNowKey = process.env.INDEXNOW_KEY ?? "";
+
 const nextConfig: NextConfig = {
+  async rewrites() {
+    // IndexNow looks for the key file at the root of the site, named after the key.
+    return /^[a-zA-Z0-9-]{8,128}$/.test(indexNowKey) ? [{ source: `/${indexNowKey}.txt`, destination: `/indexnow/${indexNowKey}` }] : [];
+  },
   async headers() {
     return [
       {

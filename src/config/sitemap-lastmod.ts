@@ -4,9 +4,9 @@
  */
 export const SITEMAP_LASTMOD: Readonly<Record<string, string>> = {
   "/": "2026-12-21",
-  "/tools": "2026-12-21",
+  "/tools": "2026-12-28",
   "/about": "2026-12-21",
-  "/privacy": "2026-12-21",
+  "/privacy": "2026-12-28",
   "/image-resizer": "2026-12-21",
   "/compress-pdf": "2026-12-21",
   "/jpg-to-pdf": "2026-12-21",

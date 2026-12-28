@@ -12,14 +12,13 @@ import time
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree import ElementTree
 
 HOST = "shotexa.com"
 ORIGIN = f"https://{HOST}"
 ENDPOINT = "https://api.indexnow.org/indexnow"
-KEY_PATH = "/indexnow.txt"
 DEPLOYMENT = re.compile(r"dpl_[a-zA-Z0-9]+")
 KEY = re.compile(r"[a-zA-Z0-9-]{8,128}")
 PUBLIC_PATH = re.compile(r"/(?:(?:alternatives/)?[a-z0-9]+(?:-[a-z0-9]+)*)?")
@@ -198,22 +197,21 @@ def changes(previous, current, fetch=request):
     return {"added": added, "updated": updated, "removed": removed}
 
 
-def active_deployment(deployment_id, env, fetch):
-    token = env.get("INDEXNOW_VERCEL_TOKEN")
-    project = env.get("INDEXNOW_VERCEL_PROJECT_ID")
-    if not token or not project:
-        raise ReleaseError("Vercel alias verification requires its token and project ID")
-    verified = "https://api.vercel.com/v4/aliases/" + HOST
-    team = env.get("INDEXNOW_VERCEL_TEAM_ID")
-    if team:
-        verified += "?" + urlencode({"teamId": team})
-    status, _, body = fetch(verified, headers={"Authorization": f"Bearer {token}"})
-    if status != 200:
-        raise ReleaseError(f"Vercel alias check returned HTTP {status}")
-    alias = json.loads(body)
-    if alias.get("alias") != HOST or alias.get("projectId") != project:
-        raise ReleaseError("Vercel alias did not match the configured production project")
-    return alias.get("deploymentId") == deployment_id
+def key_url(key):
+    return f"{ORIGIN}/{key}.txt"
+
+
+def live_deployment(key, fetch):
+    """Read the key file as a search engine would. The site adds the ID of the deployment serving it."""
+    status, headers, proof = fetch(key_url(key))
+    if status != 200 or proof.strip() != key:
+        raise ReleaseError(f"The site does not serve the IndexNow key file (HTTP {status}). "
+                           "Set the same key in Vercel and GitHub, then redeploy.")
+    deployment = headers.get("X-Shotexa-Deployment") or ""
+    if not DEPLOYMENT.fullmatch(deployment):
+        raise ReleaseError("The site did not report its deployment ID. "
+                           "Turn on system environment variables in the Vercel project.")
+    return deployment
 
 
 def retry_delay(header, attempt):
@@ -233,11 +231,7 @@ def log(event, **detail):
 
 
 def submit(urls, key, verify_active, fetch=request, sleep=time.sleep):
-    status, _, proof = fetch(ORIGIN + KEY_PATH)
-    if status != 200 or proof.strip() != key:
-        raise ReleaseError(f"Production IndexNow key proof failed (HTTP {status})")
-    body = json.dumps({"host": HOST, "key": key, "keyLocation": ORIGIN + KEY_PATH,
-                       "urlList": urls}).encode()
+    body = json.dumps({"host": HOST, "key": key, "keyLocation": key_url(key), "urlList": urls}).encode()
     for attempt in range(1, 4):
         verify_active()
         try:
@@ -271,20 +265,36 @@ def read_state(path):
 
 
 def run(mode, deployment_id, baseline, output, env, fetch=request, sleep=time.sleep):
+    if mode == "submit" and env.get("INDEXNOW_ENABLED") != "true":
+        # Every promotion triggers this workflow. Until the owner turns it on, that is not an error.
+        log("indexnow_disabled", contacted_search_engines=False)
+        print("::notice::IndexNow is switched off, so nothing was checked or sent. "
+              "Set SHOTEXA_INDEXNOW_ENABLED to true to turn it on.")
+        return "disabled"
     if not DEPLOYMENT.fullmatch(deployment_id):
         raise ReleaseError("Expected an explicit Vercel deployment ID")
+    key = env.get("INDEXNOW_KEY", "")
+    if not KEY.fullmatch(key):
+        raise ReleaseError("Missing or invalid IndexNow key configuration")
 
     def verify_active():
-        if not active_deployment(deployment_id, env, fetch):
+        if live_deployment(key, fetch) != deployment_id:
             raise ReleaseError("The triggering deployment is not active on shotexa.com")
 
+    # The promotion event can arrive moments before the domain switches.
+    for wait in (10, 20, 30, 0):
+        if not wait or live_deployment(key, fetch) == deployment_id:
+            break
+        sleep(wait)
     verify_active()
     if mode == "seed" and baseline.exists():
         raise ReleaseError("A production baseline is already present")
-    if mode != "seed" and not baseline.exists():
-        raise ReleaseError("No production baseline available. Restore or seed before submission.")
+    if mode == "dry-run" and not baseline.exists():
+        raise ReleaseError("No production baseline available to compare with")
     pages = snapshot(fetch)
-    if mode == "seed":
+    if not baseline.exists():
+        # Nothing to compare with: first run, or the saved copy expired. Announcing every page would
+        # resubmit unchanged ones, so record today's pages and start from the next change.
         verify_active()
         result = "seeded"
     else:
@@ -293,16 +303,10 @@ def run(mode, deployment_id, baseline, output, env, fetch=request, sleep=time.sl
         if len(urls) > 10_000:
             raise ReleaseError("URL changes exceed one supported IndexNow batch")
         verify_active()
-        dry_run = mode == "dry-run" or env.get("INDEXNOW_ENABLED") != "true"
-        log("indexnow_plan", deployment=deployment_id, mode="dry-run" if dry_run else "submit", **delta)
-        if dry_run:
+        log("indexnow_plan", deployment=deployment_id, mode=mode, **delta)
+        if mode == "dry-run":
             return "dry-run"
-        result = "no-changes"
-        if urls:
-            key = env.get("INDEXNOW_KEY", "")
-            if not KEY.fullmatch(key):
-                raise ReleaseError("Missing or invalid IndexNow key configuration")
-            result = submit(urls, key, verify_active, fetch, sleep)
+        result = submit(urls, key, verify_active, fetch, sleep) if urls else "no-changes"
     output.write_text(json.dumps({"version": 1, "deployment": deployment_id, "pages": pages},
                                  indent=2) + "\n", encoding="utf-8")
     log("indexnow_state", deployment=deployment_id, result=result, pages=len(pages))

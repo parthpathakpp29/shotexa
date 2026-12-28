@@ -6,6 +6,7 @@ import { ToolIcon } from "@/components/brand";
 import { SiteFooter } from "@/components/site/site-footer";
 import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
 import { Badge, SectionHeading } from "@/components/ui/primitives";
+import { FORMAT_CONVERSION_LIST } from "@/config/format-conversions";
 import { staticMetadata } from "@/config/routes";
 import { TOOL_GROUPS, TOOLS, UPCOMING_TOOLS, type ToolId } from "@/config/tools";
 import { cn } from "@/lib/cn";
@@ -75,6 +76,18 @@ export default function ToolsPage() {
             </ul>
           </section>
         ))}
+        <section id="format-converters" className="mt-10 scroll-mt-20 sm:mt-14">
+          <h2 className="t-h2">Format converters</h2>
+          <ul className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
+            {FORMAT_CONVERSION_LIST.map((conversion) => (
+              <li key={conversion.id}>
+                <Link href={`/${conversion.id}`} prefetch={false} className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium shadow-xs transition-colors hover:border-accent-line hover:text-accent-ink">
+                  {conversion.name} <ArrowRight aria-hidden className="size-4 shrink-0 text-ink-3" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
         {UPCOMING_TOOLS.length > 0 && (
           <section className="mt-16 border-t border-line pt-12">
             <h2 className="t-h2 text-ink-2">Coming soon</h2>

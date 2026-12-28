@@ -69,7 +69,7 @@ describe("analytics privacy boundary", () => {
     };
     vi.stubGlobal("window", browser);
     expect(analyticsPreference()).toBeNull();
-    trackAnalyticsEvent("upload_completed");
+    trackAnalyticsEvent("tool_file_added");
     expect(browser.dataLayer).toHaveLength(0);
 
     expect(saveAnalyticsPreference("accepted")).toBe(true);
@@ -77,17 +77,16 @@ describe("analytics privacy boundary", () => {
     expect(configureAnalytics(browser.location.pathname)).toBe(true);
     expect(configureAnalytics(browser.location.pathname)).toBe(true);
     trackPageView(browser.location.pathname);
-    trackAnalyticsEvent("tool_opened", "extract-text");
-    trackAnalyticsEvent("tool_opened", "combine");
-    trackAnalyticsEvent("export_completed");
-    trackAnalyticsEvent("private_event" as "tool_opened");
+    trackAnalyticsEvent("tool_page_viewed");
+    trackAnalyticsEvent("tool_result_downloaded");
+    trackAnalyticsEvent("private_event" as "tool_page_viewed");
     expect(browser.dataLayer.every((entry) => Object.prototype.toString.call(entry) === "[object Arguments]")).toBe(true);
     expect(browser.dataLayer.filter((entry) => (entry as IArguments)[0] === "config")).toHaveLength(1);
-    expect(browser.dataLayer.filter((entry) => (entry as IArguments)[0] === "event" && (entry as IArguments)[1] === "tool_opened")).toHaveLength(1);
+    expect(browser.dataLayer.filter((entry) => (entry as IArguments)[0] === "event" && (entry as IArguments)[1] === "tool_page_viewed")).toHaveLength(1);
     const sent = JSON.stringify(browser.dataLayer);
-    expect(sent).toContain("tool_opened");
+    expect(sent).toContain("tool_page_viewed");
     expect(sent).toContain("extract-text");
-    expect(sent).toContain("export_completed");
+    expect(sent).toContain("tool_result_downloaded");
     expect(sent).not.toContain("secret=123");
     expect(sent).not.toContain("screenshot-to-text?");
     expect(sent).not.toContain("private_event");

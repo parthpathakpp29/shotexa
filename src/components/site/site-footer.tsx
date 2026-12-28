@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand";
 import { Kbd } from "@/components/ui/kbd";
 import { Badge } from "@/components/ui/primitives";
+import { FORMAT_CONVERSION_LIST } from "@/config/format-conversions";
 import { TOOL_GROUPS, TOOLS } from "@/config/tools";
 import { isIndexable, SITE, SUPPORT_EMAIL } from "@/config/site";
 import { AnalyticsPreferencesButton } from "./analytics-consent";
@@ -72,6 +73,10 @@ export function SiteFooter() {
           <p className="t-mono mt-3 text-[11px] text-white/55">Ctrl on Windows and Linux</p>
         </div>
         </div>
+        <nav aria-label="Format converters" className="flex flex-wrap items-center gap-x-5 pb-5">
+          <p className="t-micro mr-1 text-white/85 max-sm:w-full">Format converters</p>
+          {FORMAT_CONVERSION_LIST.map((conversion) => <Link key={conversion.id} href={`/${conversion.id}`} prefetch={false} className={footerLink}>{conversion.name}</Link>)}
+        </nav>
       </div>
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-6 sm:px-6">
         <p className="t-mono text-[12px] text-white/55">© {new Date().getFullYear()} Shotexa. Your screenshots are processed in your browser.</p>

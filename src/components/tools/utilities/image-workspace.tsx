@@ -9,6 +9,7 @@ import { sniffImageType } from "@/core/image/validate";
 import type { ResizedImage, ResizeOptions, Size } from "@/core/image-encode/advanced-resize";
 import { convertSizeEntry, formatSizeLimit, parseMaximumSize, type SizeUnit } from "@/core/size-limit";
 import { addLocalFiles, bytesLabel, control, DownloadButton, Field, FileDrop, FileList, JobStatus, muted, panel, rasterStage, ResultCue, useBlobUrl, useLocalJob, ZipDownload } from "./local-workspace";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 /** Half size: a resize that visibly does something, in the source's own format, whatever the image. */
 const defaults: ResizeOptions = {
@@ -201,7 +202,7 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
     <div className={panel + " grid content-start gap-4"}>
       <FileDrop multiple label={heic ? "Choose HEIC files" : "Choose images"} hint={heic ? "HEIC/HEIF still images · up to 12" : "JPEG, PNG or WebP · up to 12"} accept={heic ? ".heic,.heif,image/heic,image/heif" : PHOTO_ACCEPT}
         disabled={job.busy} onFiles={incoming => {
-          try { setFiles(addLocalFiles(files, incoming, 12)); setResults([]); job.reset(); }
+          try { setFiles(addLocalFiles(files, incoming, 12)); if (incoming.length) trackAnalyticsEvent("tool_file_added"); setResults([]); job.reset(); }
           catch (cause) { job.setError((cause as Error).message); }
         }} />
       {heic && <p className={muted}>Requires native HEIC image decoding, typically available in recent Safari on supported Apple devices.</p>}

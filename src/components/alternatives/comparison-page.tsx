@@ -1,3 +1,4 @@
+import { OtherComparisons } from "./other-comparisons";
 import Link from "next/link";
 import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -32,5 +33,6 @@ export function ComparisonPage({ comparison: c }: { comparison: Comparison }) {
     <section className="mt-14" aria-labelledby="try-workflow"><h2 id="try-workflow" className="t-h2">Try the matching Shotexa workflow</h2><div className="mt-5 grid gap-3 sm:grid-cols-3">{c.links.map((link) => <Link key={link.href} href={link.href} className="rounded-xl border border-line bg-surface p-5 hover:border-accent-line hover:bg-accent-soft"><span className="font-medium text-accent-ink">{link.label} →</span><span className="mt-2 block text-sm text-ink-2">{link.detail}</span></Link>)}</div></section>
     <section className="mt-14" aria-labelledby="questions"><h2 id="questions" className="t-h2">Common questions</h2><dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-surface">{c.faq.map((item) => <div key={item.q} className="p-5"><dt className="font-medium">{item.q}</dt><dd className="t-body-sm mt-2 text-ink-2">{item.a}</dd></div>)}</dl></section>
     <section className="mt-12 rounded-xl border border-line bg-surface-2 p-6" aria-label="Official sources"><h2 className="t-h3">Official sources</h2><p className="t-body-sm mt-2 text-ink-2">This comparison is published by Shotexa. Competitor descriptions come from these official pages; our own capabilities were checked against the live tools in this repository.</p><ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">{c.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="text-accent-ink underline underline-offset-2">{source.label} ↗</a></li>)}</ul></section>
+    <OtherComparisons current={c.competitor} />
   </main><SiteFooter /></>;
 }

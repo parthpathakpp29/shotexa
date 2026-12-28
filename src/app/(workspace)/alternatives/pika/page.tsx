@@ -1,6 +1,7 @@
 import { PageStructuredData } from "@/components/site/page-structured-data";
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
+import { OtherComparisons } from "@/components/alternatives/other-comparisons";
 import { WorkspaceSiteHeader } from "@/components/site/workspace-site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SectionHeading } from "@/components/ui/primitives";
@@ -155,6 +156,7 @@ export default function PikaAlternativePage() {
               </li>
             </ul>
           </div>
+          <OtherComparisons current="Pika.style" />
         </div>
       </main>
       <SiteFooter />

@@ -18,7 +18,8 @@ import { messageFor } from "@/core/runtime/messages";
 import type { WorkspaceActions, WorkspaceState } from "@/core/runtime/store";
 import type { FileId, FileSource } from "@/core/runtime/types";
 import { releaseWorkflowOutputs } from "@/core/workflows/output-registry";
-import { trackAnalyticsEvent } from "@/lib/analytics";
+import { toolForPath, trackAnalyticsEvent } from "@/lib/analytics";
+import { trackRuntimeJobs } from "@/lib/track-jobs";
 import { imageMemoryWarning } from "@/core/image/preview-size";
 import { LoadingFeedback } from "./loading-feedback";
 
@@ -58,6 +59,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     };
   }, [runtime]);
 
+  useEffect(() => trackRuntimeJobs(runtime.store, () => toolForPath(window.location.pathname)), [runtime]);
+
   const notify = useCallback((text: string) => {
     const id = Date.now() + Math.random();
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
@@ -93,7 +96,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const feedback = r.rejected.map((x) => `${x.name} ${messageFor(x.code)}`);
       if (r.added.length) feedback.unshift(`${r.added.length} screenshot${r.added.length === 1 ? "" : "s"} added to workspace`);
       if (r.added.some((id) => { const file = runtime.store.getState().files[id]; return file && imageMemoryWarning(file); })) feedback.push("Large images may need more memory for processing. Previews are reduced; originals are unchanged.");
-      if (r.added.length && source !== "sample" && source !== "artifact") trackAnalyticsEvent("upload_completed");
+      if (r.added.length && source !== "sample" && source !== "artifact") trackAnalyticsEvent("tool_file_added");
       if (feedback.length) notify(feedback.join(". "));
       return r.added;
     },

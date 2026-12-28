@@ -4,7 +4,7 @@
 import { ArrowDown, ArrowUp, Download, File, Upload, X } from "lucide-react";
 import { cloneElement, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { trackAnalyticsEvent } from "@/lib/analytics";
+import { startToolProcessing, trackAnalyticsEvent } from "@/lib/analytics";
 import type { ArchiveEntry } from "@/core/archive/zip";
 
 export const control = "min-h-11 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60";
@@ -118,24 +118,22 @@ export function useLocalJob() {
     setReady("");
     setProgress({ fraction: 0, message: "Starting…" });
     const track = options?.track !== false;
-    if (track) {
-      trackAnalyticsEvent("processing_started");
-      if (options?.batch) trackAnalyticsEvent("batch_started");
-    }
+    const finish = track ? startToolProcessing() : undefined;
+    if (track && options?.batch) trackAnalyticsEvent("batch_started");
     try {
       const value = await work(controller.signal, (fraction, label = "Processing locally…") => {
         if (!controller.signal.aborted) setProgress({ fraction: Math.min(1, Math.max(0, fraction)), message: label });
       });
       controller.signal.throwIfAborted();
-      if (track) trackAnalyticsEvent(options?.completed && !options.completed(value) ? "processing_failed" : "processing_completed");
+      finish?.(options?.completed && !options.completed(value) ? "failed" : "completed");
       setReady(options?.ready?.(value) ?? "");
       setMessage("Finished.");
       return value;
     } catch (cause) {
+      finish?.(controller.signal.aborted ? "cancelled" : "failed", cause);
       if (controller.signal.aborted) setMessage("Cancelled.");
       else {
         setError(cause instanceof Error ? cause.message : "Processing failed. Try a smaller file.");
-        if (track) trackAnalyticsEvent("processing_failed");
       }
     } finally {
       active.current = null;
