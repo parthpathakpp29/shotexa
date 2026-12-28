@@ -167,19 +167,19 @@ test("Accept tracks one sanitized page view per route and safe tool actions", as
   expect(vercelBodies.map((body) => body.o)).toEqual(["/", "/tools", "/screenshot-editor"].map((path) => new URL(path, page.url()).href));
   await expect.poll(async () => (await analyticsCalls(page)).filter((entry) => entry[0] === "event" && entry[1] === "page_view").length).toBe(3);
   await expect.poll(() => requests.filter((url) => url.includes("/g/collect?") && url.includes("en=page_view")).length).toBe(3);
-  expect((await analyticsCalls(page)).filter((entry) => entry[0] === "event" && entry[1] === "tool_opened")).toHaveLength(1);
+  expect((await analyticsCalls(page)).filter((entry) => entry[0] === "event" && entry[1] === "tool_page_viewed")).toHaveLength(1);
 
   await page.getByTestId("file-input").setInputFiles({ name: "secret-token-123.png", mimeType: "image/png", buffer: readFileSync(IMAGE) });
-  await expect.poll(async () => (await analyticsCalls(page)).filter((entry) => entry[0] === "event" && entry[1] === "upload_completed").length, { timeout: 20_000 }).toBe(1);
+  await expect.poll(async () => (await analyticsCalls(page)).filter((entry) => entry[0] === "event" && entry[1] === "tool_file_added").length, { timeout: 20_000 }).toBe(1);
   await page.getByRole("button", { name: "Rotate right" }).click();
   await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export edited image" }).click()]);
-  await expect.poll(async () => (await analyticsCalls(page)).filter((entry) => entry[0] === "event" && entry[1] === "export_completed").length).toBe(1);
+  await expect.poll(async () => (await analyticsCalls(page)).filter((entry) => entry[0] === "event" && entry[1] === "tool_result_downloaded").length).toBe(1);
   const calls = await analyticsCalls(page);
   expect(JSON.stringify(calls)).not.toContain("secret-token-123");
   expect(JSON.stringify(requests)).not.toContain("secret-token-123");
-  await expect.poll(() => requests.some((url) => url.includes("en=tool_opened") && url.includes("ep.tool_id=editor"))).toBe(true);
-  await expect.poll(() => requests.some((url) => url.includes("en=upload_completed"))).toBe(true);
-  await expect.poll(() => requests.some((url) => url.includes("en=export_completed"))).toBe(true);
+  await expect.poll(() => requests.some((url) => url.includes("en=tool_page_viewed") && url.includes("ep.tool_id=editor"))).toBe(true);
+  await expect.poll(() => requests.some((url) => url.includes("en=tool_file_added"))).toBe(true);
+  await expect.poll(() => requests.some((url) => url.includes("en=tool_result_downloaded"))).toBe(true);
   expect(calls.filter((entry) => entry[0] === "event" && entry[1] === "page_view")).toHaveLength(3);
   expect(requests.filter((url) => url.includes("googletagmanager.com"))).toHaveLength(1);
 });

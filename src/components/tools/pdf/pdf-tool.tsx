@@ -17,6 +17,7 @@ import { downloadAsset } from "@/core/runtime/runtime";
 import type { FileId, OcrLanguageChoice, PdfBreakEdit } from "@/core/runtime/types";
 import { PdfInspector, type SelectedPdfBreak } from "./pdf-inspector";
 import { PdfPreview } from "./pdf-preview";
+import { startToolProcessing } from "@/lib/analytics";
 
 const MIN_GAP_PX = 48;
 const SNAP_PX = 24;
@@ -204,15 +205,19 @@ function PdfWorkspace({ searchable }: { searchable: boolean }) {
     if (!searchable || extractingMissing || !pendingIds.length) return;
     const sequence = ++extractionSequence.current;
     setExtractingMissing(true);
+    // One press reads every screenshot, so it is reported as one piece of work.
+    const finish = startToolProcessing("ocr");
+    let read = 0;
     try {
       for (const id of pendingIds) {
         if (sequence !== extractionSequence.current) break;
-        try { await runtime.extractText(id, ocr.language); }
+        try { await runtime.extractText(id, ocr.language); read++; }
         catch { if (sequence !== extractionSequence.current) break; }
       }
     } catch {
       // Controlled OCR state and error copy are already stored per asset.
     } finally {
+      finish(sequence !== extractionSequence.current ? "cancelled" : read ? "completed" : "failed");
       if (sequence === extractionSequence.current) setExtractingMissing(false);
     }
   };

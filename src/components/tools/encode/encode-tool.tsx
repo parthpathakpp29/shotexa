@@ -31,6 +31,7 @@ import { EncodeInspector } from "./encode-inspector";
 import { EncodePreview } from "./encode-preview";
 import { FormatComparison } from "./format-comparison";
 import { CompressorFormats } from "./compressor-formats";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 type FormatPreset = { source: "image/webp" | "image/png" | "image/jpeg"; target: "png" | "jpeg"; h1: string; name: string };
 
@@ -181,6 +182,7 @@ function EncodeWorkspace({ tool, preset }: { tool: EncodeToolId; preset?: Format
     }
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": current.blob })]);
+      trackAnalyticsEvent("tool_result_copied");
       toast({ type: "success", message: "PNG copied to the clipboard." });
     } catch {
       toast({ type: "error", message: "The browser blocked clipboard image access. Download the PNG instead." });

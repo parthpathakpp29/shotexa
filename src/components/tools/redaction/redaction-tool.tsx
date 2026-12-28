@@ -20,6 +20,7 @@ import type { PrivacyFinding, PrivacyScanConfig, PrivacyScanResult } from "@/cor
 import { RedactionCanvas } from "./redaction-canvas";
 import { RedactionInspector } from "./redaction-inspector";
 import { PrivacyReview } from "./privacy-review";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 const EMPTY_REDACTIONS: never[] = [];
 
@@ -193,7 +194,7 @@ function RedactionWorkspace({ tool, defaultMode }: { tool: "safe-share" | "blur"
     if (!blob || blob.type !== "image/png" || !navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
       toast({ type: "error", message: "Copy PNG is not supported for this output. Download remains available." }); return;
     }
-    try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast({ type: "success", message: "Flattened PNG copied" }); }
+    try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); trackAnalyticsEvent("tool_result_copied"); toast({ type: "success", message: "Flattened PNG copied" }); }
     catch { toast({ type: "error", message: "Could not copy PNG. Download remains available." }); }
   }
 

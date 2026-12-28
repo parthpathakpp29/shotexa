@@ -14,6 +14,7 @@ import { downloadOcrText } from "@/core/ocr/text-export";
 import { hasOcrText } from "@/core/ocr/normalize";
 import { messageFor } from "@/core/runtime/messages";
 import type { OcrLanguageChoice } from "@/core/runtime/types";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 function stageLabel(stage?: string): string {
   if (!stage) return "Preparing local OCR";
@@ -75,6 +76,7 @@ function OcrWorkspace() {
   async function copy() {
     if (!text) return;
     await copyText(text);
+    trackAnalyticsEvent("tool_result_copied");
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }

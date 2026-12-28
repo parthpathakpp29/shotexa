@@ -6,8 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Analytics as VercelAnalytics, type BeforeSendEvent } from "@vercel/analytics/next";
 import { Button } from "@/components/ui/button";
-import { toolByRoute } from "@/config/tools";
-import { analyticsPreference, configureAnalytics, disableAnalytics, GA_MEASUREMENT_ID, saveAnalyticsPreference, saveVercelAnalyticsEnabled, safeAnalyticsPath, safeAnalyticsUrl, safeVercelReferrer, trackAnalyticsEvent, trackPageView, vercelAnalyticsEnabled, type AnalyticsPreference } from "@/lib/analytics";
+import { analyticsPreference, configureAnalytics, disableAnalytics, GA_MEASUREMENT_ID, saveAnalyticsPreference, saveVercelAnalyticsEnabled, safeAnalyticsPath, safeAnalyticsUrl, safeVercelReferrer, toolForPath, trackAnalyticsEvent, trackPageView, vercelAnalyticsEnabled, type AnalyticsPreference } from "@/lib/analytics";
 
 const PREFERENCES_EVENT = "shotexa:analytics-preferences";
 const PREFERENCE_CHANGED_EVENT = "shotexa:analytics-preference-changed";
@@ -49,26 +48,38 @@ export function AnalyticsConsent({ enabled }: { enabled: boolean }) {
       setVercelEnabled(enabled && vercelAnalyticsEnabled(saved));
     }, 0);
     const open = () => setSettingsOpen(true);
+    // Every download goes through a link to a local Blob, so watching for those covers all tools,
+    // including new ones. Saving twelve pieces from one press is one export: files that follow
+    // within seconds, with no new press or key in between, belong to the first.
+    let action = 0;
+    let last = { action: -1, at: 0 };
+    const onAction = (event: Event) => { if (event.isTrusted) action++; };
     const onDownload = (event: MouseEvent) => {
+      onAction(event);
       const link = event.target;
-      if (link instanceof Element && link.closest("a[data-analytics-related]")) trackAnalyticsEvent("related_tool_opened");
-      if (link instanceof HTMLAnchorElement && link.hasAttribute("download") && link.href.startsWith("blob:") && link.dataset.analyticsIgnore !== "true") {
-        trackAnalyticsEvent("export_completed");
-      }
+      if (!(link instanceof HTMLAnchorElement) || !link.hasAttribute("download") || !link.href.startsWith("blob:") || link.dataset.analyticsIgnore === "true") return;
+      const now = Date.now();
+      const sameExport = last.action === action && now - last.at < 3_000;
+      last = { action, at: now };
+      if (!sameExport) trackAnalyticsEvent("tool_result_downloaded");
     };
     window.addEventListener(PREFERENCES_EVENT, open);
     document.addEventListener("click", onDownload, true);
-    return () => { window.clearTimeout(timer); window.removeEventListener(PREFERENCES_EVENT, open); document.removeEventListener("click", onDownload, true); };
+    document.addEventListener("keydown", onAction, true);
+    return () => { window.clearTimeout(timer); window.removeEventListener(PREFERENCES_EVENT, open); document.removeEventListener("click", onDownload, true); document.removeEventListener("keydown", onAction, true); };
   }, [enabled]);
 
   useEffect(() => {
     if (!enabled || preference !== "accepted" || !ready) { lastPage.current = null; return; }
     const path = safeAnalyticsPath(pathname);
     if (!path || lastPage.current === path) return;
+    const previousTool = lastPage.current ? toolForPath(lastPage.current) : undefined;
     lastPage.current = path;
     trackPageView(path);
-    const tool = toolByRoute(path);
-    if (tool) trackAnalyticsEvent("tool_opened", tool.id);
+    const tool = toolForPath(path);
+    if (!tool) return;
+    trackAnalyticsEvent("tool_page_viewed", {}, path);
+    if (previousTool && previousTool !== tool) trackAnalyticsEvent("tool_transition", { from_tool: previousTool }, path);
   }, [enabled, preference, ready, pathname]);
 
   // Safari ignores scroll-padding when focus moves, so lift a focused control clear of the panel here.

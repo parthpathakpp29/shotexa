@@ -18,6 +18,7 @@ import { downloadBlob } from "@/core/runtime/runtime";
 import { batchEligibleImageIds } from "@/core/privacy/safe-workspace";
 import { BeautifyInspector } from "./beautify-inspector";
 import { BeautifyStage } from "./beautify-stage";
+import { startToolProcessing } from "@/lib/analytics";
 
 interface PackOutput { id: string; name: string; blob: Blob; width: number; height: number }
 const selectClass = "h-11 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-accent";
@@ -96,6 +97,7 @@ export function ScreenshotPackWorkspace({ onBack }: { onBack(): void }) {
     setRunning(true); setError(""); setFailures([]); setOutputs([]); setProgress(0);
     const completed: PackOutput[] = [];
     const failed: string[] = [];
+    const finish = startToolProcessing("beautify-export");
     for (let index = 0; index < idsToRender.length; index++) {
       if (abort.signal.aborted) break;
       const id = idsToRender[index];
@@ -129,6 +131,7 @@ export function ScreenshotPackWorkspace({ onBack }: { onBack(): void }) {
       setProgress((index + 1) / idsToRender.length);
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
+    finish(abort.signal.aborted ? "cancelled" : completed.length ? "completed" : "failed");
     if (abort.signal.aborted) setError("Pack rendering stopped. Completed images remain available below.");
     else if (failed.length) setError(`${failed.length} image${failed.length === 1 ? "" : "s"} could not be rendered. Successful outputs remain available.`);
     setCurrent(""); setRunning(false); controller.current = null;

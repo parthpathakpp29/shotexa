@@ -41,7 +41,7 @@ const POINTS = [
   },
   {
     title: "Optional Google Analytics",
-    body: "Google Analytics 4 loads after you explicitly accept it. It counts public page views and approved actions such as opening tools, starting or finishing processing, encountering a processing error, starting a batch, following related tools and starting downloads. Events use allowlisted page URLs and tool IDs. They exclude filenames, file contents, QR values and extracted text. Google may receive standard browser and device information. Shotexa disables advertising consent, advertising personalisation and Google Signals.",
+    body: "Google Analytics 4 loads after you explicitly accept it. It counts public page views and a fixed list of actions: opening a tool page, adding a file, starting, finishing, cancelling or failing to process it, downloading or copying a result, starting a batch, finishing a workflow and moving from one tool to another. An action can also carry the tool’s name, the type of processing, a rough duration such as under 2 seconds and a general reason for a failure. Events exclude filenames, file contents, file sizes, QR values and extracted text. Google may receive standard browser and device information. Shotexa disables advertising consent, advertising personalisation and Google Signals.",
   },
   {
     title: "Your analytics choice",

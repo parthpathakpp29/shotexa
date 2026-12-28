@@ -24,6 +24,7 @@ import { downloadAsset } from "@/core/runtime/runtime";
 import { BeautifyInspector } from "./beautify-inspector";
 import { BeautifyStage } from "./beautify-stage";
 import { ScreenshotPackWorkspace } from "./screenshot-pack-workspace";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 export function BeautifyTool({ landing }: { landing: ReactNode }) {
   const count = useWorkspace((s) => s.order.length);
@@ -76,6 +77,7 @@ function SingleBeautifyWorkspace({ onPack }: { onPack(): void }) {
     }
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      trackAnalyticsEvent("tool_result_copied");
       toast({ type: "success", message: "PNG copied to the clipboard." });
     } catch {
       toast({ type: "error", message: "The browser blocked clipboard image access. Download the PNG instead." });

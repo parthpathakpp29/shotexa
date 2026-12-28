@@ -29,7 +29,7 @@ The sitemap contains canonical working tools. Their server-rendered body covers 
 1. In Search Console, submit the canonical sitemap after approval. Check indexed status and inspect the seven canonical tool URLs. Segment impressions and clicks by page, query, device and country. Record trends and search intent changes separately from release traffic.
 2. In Bing Webmaster Tools, submit the sitemap and inspect URL status. Review Bing Search Performance for traffic and AI Performance for cited pages where the feature is available. [Bing AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/)
 3. Compare organic landing-page sessions by canonical tool and visible acquisition source. Count observed referrers such as ChatGPT or Perplexity only when identifiable. Referral totals cannot count untagged or private AI referrals.
-4. Use consented events by `tool_id` and route. Compare `processing_completed` to `processing_started`, and download initiations (`export_completed`) to completed runs. Inspect `processing_failed` and `batch_started` alongside the completion ratio. Download events record initiation because the browser does not expose whether users saved or opened the file.
+4. Use consented events by `tool_id` and route. See `docs/ANALYTICS-EVENTS.md` for the current events and how to read them. Download events record initiation because the browser does not expose whether users saved or opened the file.
 5. Validate existing UTM behavior at production smoke test. Use Search Console and CrUX where sample coverage exists for field Core Web Vitals. Keep local lab measurements separate.
 
 ## Release gates

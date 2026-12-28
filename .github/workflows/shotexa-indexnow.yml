@@ -7,7 +7,7 @@ on:
       mode:
         type: choice
         description: Capture the current baseline, compare without sending, or reconcile an approved activation
-        options: [dry-run, seed, submit]
+        options: [dry-run, seed, submit] # submit sends nothing unless SHOTEXA_INDEXNOW_ENABLED is true
         default: dry-run
       deployment:
         type: string
@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 12
     environment: production-indexnow
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Find the latest unexpired production snapshot
@@ -49,7 +49,7 @@ jobs:
             test "$workflow_path" = ".github/workflows/shotexa-indexnow.yml"
           fi
           printf 'run_id=%s\n' "$run_id" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.baseline.outputs.run_id != ''
         with:
           name: shotexa-indexnow-state
@@ -63,9 +63,6 @@ jobs:
           MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'submit' }}
           INDEXNOW_ENABLED: ${{ vars.SHOTEXA_INDEXNOW_ENABLED }}
           INDEXNOW_KEY: ${{ secrets.SHOTEXA_INDEXNOW_KEY }}
-          INDEXNOW_VERCEL_TOKEN: ${{ secrets.SHOTEXA_INDEXNOW_VERCEL_TOKEN }}
-          INDEXNOW_VERCEL_PROJECT_ID: ${{ vars.SHOTEXA_VERCEL_PROJECT_ID }}
-          INDEXNOW_VERCEL_TEAM_ID: ${{ vars.SHOTEXA_VERCEL_TEAM_ID }}
         run: |
           mkdir -p "$RUNNER_TEMP/indexnow-after"
           python3 scripts/seo/indexnow.py "$MODE" --deployment "$DEPLOYMENT_ID" \
@@ -73,7 +70,7 @@ jobs:
           if [[ -s "$RUNNER_TEMP/indexnow-after/state.json" ]]; then
             printf 'persist=yes\n' >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.reconcile.outputs.persist == 'yes'
         with:
           name: shotexa-indexnow-state

@@ -13,6 +13,7 @@ import { downloadAsset } from "@/core/runtime/runtime";
 import { formatBytes } from "@/components/tools/stitch/stitch-tool";
 import { BackgroundRemovalInspector } from "./background-removal-inspector";
 import { BackgroundRemovalStage } from "./background-removal-stage";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 const freshSettings = (): BackgroundRemovalSettings => ({ ...DEFAULT_BACKGROUND_REMOVAL, edge: { ...DEFAULT_BACKGROUND_REMOVAL.edge }, background: { ...DEFAULT_BACKGROUND_REMOVAL.background }, subject: { ...DEFAULT_BACKGROUND_REMOVAL.subject } });
 
@@ -85,7 +86,7 @@ function BackgroundRemovalWorkspace({ assetId }: { assetId: string }) {
   async function copyPng() {
     const blob = completedId ? runtime.registry.blob(completedId) : null;
     if (!blob || blob.type !== "image/png" || !navigator.clipboard?.write || typeof ClipboardItem === "undefined") { setCopyStatus("Use Download PNG, then insert the file into your document."); return; }
-    try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); setCopyStatus("PNG copied. Some destination apps flatten pasted transparency; insert the downloaded PNG if needed."); }
+    try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); trackAnalyticsEvent("tool_result_copied"); setCopyStatus("PNG copied. Some destination apps flatten pasted transparency; insert the downloaded PNG if needed."); }
     catch { setCopyStatus("Clipboard unavailable. Download the PNG and insert it into your document."); }
   }
   async function chooseBackground(file: File | null) {

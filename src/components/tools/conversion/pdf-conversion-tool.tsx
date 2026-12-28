@@ -13,6 +13,7 @@ import { MAX_BATCH_OUTPUT_BYTES } from "@/core/batch/types";
 import { downloadAsset } from "@/core/runtime/runtime";
 import { formatBytes } from "@/lib/format-bytes";
 import { PdfPageGrid } from "./pdf-page-grid";
+import { startToolProcessing, trackAnalyticsEvent } from "@/lib/analytics";
 
 type Session = { doc: LocalPdf; cache: PdfThumbnails; name: string };
 type Result = { page: number; name: string; id: string; width: number; height: number; error?: never } | { page: number; name: string; id?: never; width?: never; height?: never; error: string };
@@ -59,7 +60,7 @@ export function PdfConversionTool({ initialFormat = "jpg", testId = "pdf-to-jpg"
       const doc = await openPdf(file, { signal: abort.signal });
       if (token !== epoch.current || abort.signal.aborted) { await doc.destroy(); return; }
       const next = { doc, cache: pdfThumbnails(doc), name: file.name };
-      owned.current = next; setSession(next); setSelected(Array.from({ length: doc.numPages }, (_, i) => i + 1));
+      owned.current = next; setSession(next); trackAnalyticsEvent("tool_file_added"); setSelected(Array.from({ length: doc.numPages }, (_, i) => i + 1));
       setProgress(`${doc.numPages} pages accepted. Previews load as needed.`);
     } catch (cause) { if (token === epoch.current) { if (abort.signal.aborted) setProgress("PDF opening stopped. Retry or choose another file."); else { setError(errorText(cause)); setProgress(""); } } }
     finally { if (token === epoch.current) { active.current = null; setBusy(false); } }
@@ -70,6 +71,7 @@ export function PdfConversionTool({ initialFormat = "jpg", testId = "pdf-to-jpg"
     const targets = retry ? results.filter((item) => !!item.error).map((item) => item.page) : [...selected];
     const output = new Map<number, Result>(retry ? results.map((item) => [item.page, item]) : []);
     const wasPaused = session.cache.paused;
+    const finish = startToolProcessing();
     const publish = () => { if (token === epoch.current) setResults([...output.values()].sort((a, b) => a.page - b.page)); };
     setBusy(true); setError(""); if (!retry) setResults([]);
     try {
@@ -100,6 +102,7 @@ export function PdfConversionTool({ initialFormat = "jpg", testId = "pdf-to-jpg"
         else setError(errorText(cause));
       }
     } finally {
+      finish(abort.signal.aborted ? "cancelled" : targets.some((page) => output.get(page)?.id) ? "completed" : "failed");
       publish();
       if (token === epoch.current) { active.current = null; setBusy(false); if (!wasPaused && !abort.signal.aborted) session.cache.resume(); }
     }

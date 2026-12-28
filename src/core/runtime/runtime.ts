@@ -2442,6 +2442,8 @@ export function createWorkspaceRuntime(opts: {
   const exportSearchablePdf = (inputIds: FileId[], plan: PaginationPlan) => runPdfExport(inputIds, plan, true);
 
   function cancelPdf(): void {
+    // The run no longer owns the engine once this returns, so its ending is recorded here.
+    if (store.getState().jobs["pdf:export"]?.status === "running") job("pdf:export", "pdf-export", "cancelled", null, "PDF_CANCELLED");
     activePdfAbort?.abort();
     activePdfAbort = null;
     // A hard stop bounds cancellation latency during an uninterruptible image decode.

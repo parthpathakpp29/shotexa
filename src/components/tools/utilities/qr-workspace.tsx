@@ -7,6 +7,7 @@ import { PHOTO_ACCEPT } from "@/core/image-encode/photo-input";
 import { buildPayload, emptyPayload, parseQrCsv, PAYLOAD_LABELS, webDestination, type PayloadFields, type PayloadType } from "@/core/qr/payload";
 import type { QrDesign, QrImage } from "@/core/qr/qr-image";
 import { control, DownloadButton, Field, FileDrop, JobStatus, muted, panel, rasterStage, saveBlob, useBlobUrl, useLocalJob, useWorkspaceReady } from "./local-workspace";
+import { startToolProcessing, trackAnalyticsEvent } from "@/lib/analytics";
 
 const defaultDesign: QrDesign = { foreground: "#101828", background: "#ffffff", shape: "square", correction: "medium", pixels: 768 };
 const primaryLabel: Record<PayloadType, string> = { url: "Website URL", text: "Text", wifi: "Network name", email: "Email address", phone: "Phone number", sms: "Phone number", whatsapp: "Phone number with country code", contact: "Full name", upi: "UPI ID" };
@@ -22,6 +23,7 @@ export function QrGenerator() {
   const [current, setCurrent] = useState<{ type: PayloadType; fields: PayloadFields; design: QrDesign; image?: QrImage; error?: string }>();
   const [bulk, setBulk] = useState<BulkCode[]>([]);
   const [csv, setCsv] = useState<File>();
+  const made = useRef(false);
   const job = useLocalJob();
   const interactive = useWorkspaceReady();
   const preview = useBlobUrl(current?.image?.png);
@@ -40,7 +42,10 @@ export function QrGenerator() {
         const value = buildPayload(type, fields);
         const { generateQr } = await import("@/core/qr/qr-image");
         const image = await generateQr(value, design, signal);
-        if (!signal.aborted) setCurrent({ type, fields, design, image });
+        if (signal.aborted) return;
+        setCurrent({ type, fields, design, image });
+        // The code redraws with every keystroke, so only the first working one of a visit is reported.
+        if (image.valid && !made.current) { made.current = true; startToolProcessing()("completed"); }
       })().catch(error => { if (!signal.aborted) setCurrent({ type, fields, design, error: error instanceof Error ? error.message : "Could not make the QR code." }); });
     }, 180);
     return () => { clearTimeout(timer); controller.abort(); };
@@ -140,7 +145,7 @@ export function QrGenerator() {
       <div className="grid gap-3 border-t border-line pt-4">
         <h3 className="t-h3">Bulk QR from CSV</h3>
         <p className={muted}>Use a header of name,payload and up to 60 rows. Each row encodes its payload directly and uses the design above.</p>
-        <FileDrop label="Choose CSV" hint={csv?.name ?? "Two columns · UTF-8"} accept=".csv,text/csv" disabled={job.busy} onFiles={files => { setCsv(files[0]); setBulk([]); }} />
+        <FileDrop label="Choose CSV" hint={csv?.name ?? "Two columns · UTF-8"} accept=".csv,text/csv" disabled={job.busy} onFiles={files => { setCsv(files[0]); if (files[0]) trackAnalyticsEvent("tool_file_added"); setBulk([]); }} />
         <div className="flex flex-wrap gap-2">
           <Button variant="dark" disabled={!csv || job.busy} onClick={() => void createBatch()}>Generate batch</Button>
           {bulk.length > 0 && <>
@@ -191,6 +196,8 @@ export function QrScanner() {
     if (!navigator.mediaDevices?.getUserMedia) { job.setError("Camera access requires HTTPS and a browser with media permission support."); return; }
     const abort = new AbortController();
     controller.current = abort;
+    const finish = startToolProcessing("camera-scan");
+    abort.signal.addEventListener("abort", () => finish("cancelled"));
     setDecoded(undefined);
     setCopied(false);
     job.setError("");
@@ -211,11 +218,12 @@ export function QrScanner() {
       while (!abort.signal.aborted) {
         const payload = await scanQrPixels(frame, frame.videoWidth, frame.videoHeight, 960);
         if (abort.signal.aborted) return;
-        if (payload !== null) { setDecoded(payload); stop(); return; }
+        if (payload !== null) { finish("completed"); setDecoded(payload); stop(); return; }
         await new Promise<void>(resolve => setTimeout(resolve, 210));
       }
     } catch (error) {
       if (abort.signal.aborted) return;
+      finish("failed", error);
       stop();
       job.setError(error instanceof DOMException && error.name === "NotAllowedError"
         ? "Camera permission was denied. Enable permission in your browser or choose a screenshot."
@@ -228,6 +236,7 @@ export function QrScanner() {
     <div className={panel + " grid content-start gap-4"}>
       <FileDrop label="Choose an image" hint="Screenshot or photo · JPEG, PNG, WebP" accept={PHOTO_ACCEPT} disabled={job.busy || camera !== "off"} onFiles={async files => {
         if (!files[0]) return;
+        trackAnalyticsEvent("tool_file_added");
         setDecoded(undefined);
         setCopied(false);
         const result = await job.run(async signal => {
@@ -252,7 +261,7 @@ export function QrScanner() {
         {destination && <p className="break-all text-sm font-medium">Destination host <span className="ml-1 font-mono">{destination.host}</span></p>}
         <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-md border border-line bg-surface-2 p-3 text-sm" tabIndex={0}>{decoded}</pre>
         <Button variant="secondary" onClick={async () => {
-          try { await navigator.clipboard.writeText(decoded); setCopied(true); }
+          try { await navigator.clipboard.writeText(decoded); trackAnalyticsEvent("tool_result_copied"); setCopied(true); }
           catch { job.setError("Clipboard access was unavailable. Select and copy the text above."); }
         }}>{copied ? "Copied" : "Copy text"}</Button>
       </> : <p className={muted}>Your scanned result will appear here. Links and payment requests are shown as text.</p>}

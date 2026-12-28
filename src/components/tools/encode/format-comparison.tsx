@@ -8,6 +8,7 @@ import { FORMAT_LABEL, supportsAlpha, supportsQuality } from "@/core/image-encod
 import type { EncodeRunResult, FormatComparisonRun } from "@/core/runtime/runtime";
 import { downloadBlob } from "@/core/runtime/runtime";
 import { createWebPack, pictureMarkup } from "@/core/image-encode/web-pack";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 import { cn } from "@/lib/cn";
 
 export function FormatComparison({
@@ -51,6 +52,7 @@ export function FormatComparison({
     }
     try {
       await navigator.clipboard.writeText(markup);
+      trackAnalyticsEvent("tool_result_copied");
       setPackStatus("Picture markup copied.");
     } catch {
       setPackStatus("The browser blocked clipboard access. The snippet is included in the ZIP.");
