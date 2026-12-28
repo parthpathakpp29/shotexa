@@ -88,12 +88,12 @@ export interface WorkerOps {
   };
   /** Compress / Convert: decode once, re-encode at original or explicitly reduced dimensions, verify. */
   "image.encode": {
-    input: { image: Blob; source: { width: number; height: number }; format: "png" | "jpeg" | "webp"; quality: number; background: string; probe?: { format: "png" | "jpeg" | "webp"; quality: number }; targetBytes?: number | null; resizePercent?: number };
+    input: { image: Blob; source: { width: number; height: number }; format: "png" | "jpeg" | "webp"; quality: number; background: string; probe?: { format: "png" | "jpeg" | "webp"; quality: number }; targetBytes?: number | null; resizePercent?: number; optimizePng?: boolean };
     output: EncodeResult;
   };
   /** Compress / Convert: bounded PNG/JPEG/WebP measurement from one decode, sequentially rendered. */
   "image.compareFormats": {
-    input: { image: Blob; source: { width: number; height: number }; quality: number; background: string; resizePercent?: number; existing?: FormatCandidate[] };
+    input: { image: Blob; source: { width: number; height: number }; quality: number; background: string; resizePercent?: number; optimizePng?: boolean; existing?: FormatCandidate[] };
     output: FormatComparisonResult;
   };
   /** Beautifier: decode once, compose background/frame/screenshot at full size, encode, verify. */

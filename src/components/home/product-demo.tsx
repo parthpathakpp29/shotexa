@@ -3,9 +3,10 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-const VIDEO_SRC = "/product/shotexa-demo.mov";
+/** Recorded from the app with invented sample content; see scripts/product-demo. */
+const VIDEO_SRC = "/product/shotexa-tour.mp4";
 /**
- * How much of the frame must be on screen before the large source is attached. A bare
+ * How much of the frame must be on screen before the video source is attached. A bare
  * "is it intersecting at all" test can fire during the first paint, while the page above is
  * still laying out and this section is briefly inside the viewport — which would defeat the
  * whole point of the lazy load. Asking for a real slice of the frame cannot be fooled that way.
@@ -37,7 +38,7 @@ export function ProductDemoSection({ children }: { children: ReactNode }) {
         }
         setIsSufficientlyVisible(entry.isIntersecting && entry.intersectionRatio >= PLAY_RATIO);
       },
-      // Attach the large source only once the frame itself reaches the viewport. The
+      // Attach the video source only once the frame itself reaches the viewport. The
       // poster remains the only landing-page media request before then.
       { rootMargin: "0px", threshold: [0, ATTACH_RATIO, PLAY_RATIO] },
     );
@@ -121,7 +122,7 @@ export function ProductDemoSection({ children }: { children: ReactNode }) {
               ref={videoRef}
               data-testid="product-demo-video"
               className="size-full object-contain"
-              poster="/product/shotexa-demo-poster.webp"
+              poster="/product/shotexa-tour-poster.webp"
               src={sourceAttached ? VIDEO_SRC : undefined}
               preload="none"
               muted

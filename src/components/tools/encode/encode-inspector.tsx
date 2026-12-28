@@ -100,7 +100,7 @@ export function EncodeInspector({ tool, assetId, format, busy, outputName, onOut
           </>
         ) : (
           <p className="t-body-sm text-ink-2" data-testid="encode-png-note">
-            {percent === 100 ? "PNG is lossless: every pixel is kept exactly and there is no quality setting. The size depends on the image itself — measure other formats to compare their size and detail." : "PNG encodes the resized pixels losslessly. Resizing changes pixel values and dimensions; there is no PNG quality slider."}
+            {percent === 100 ? `PNG is lossless: every pixel is kept exactly and there is no quality setting. ${tool === "compress" ? "Compress stores the same pixels more efficiently. If your PNG is already compact, measure other formats to compare their size and detail." : "The size depends on the image itself — measure other formats to compare their size and detail."}` : "PNG encodes the resized pixels losslessly. Resizing changes pixel values and dimensions; there is no PNG quality slider."}
           </p>
         )}
       </InspectorSection>

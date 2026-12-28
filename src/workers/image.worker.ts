@@ -50,10 +50,10 @@ serveWorker(
       renderAnnotated(image, transform, annotations, { source, format, quality, signal: ctx.signal, onProgress: (p) => ctx.progress(p, "render") }),
     "split.export": async ({ image, pieces, source, format, quality }, ctx) =>
       renderSplit(image, pieces, { source, format, quality, signal: ctx.signal, onProgress: (p) => ctx.progress(p, "render") }),
-    "image.encode": async ({ image, source, format, quality, background, probe, targetBytes, resizePercent }, ctx) =>
-      encodeImage(image, { source, format, quality, background, probe, targetBytes, resizePercent, signal: ctx.signal, onProgress: (p) => ctx.progress(p, "encode") }),
-    "image.compareFormats": async ({ image, source, quality, background, resizePercent, existing }, ctx) =>
-      compareFormats(image, { source, quality, background, resizePercent, existing, signal: ctx.signal, onProgress: (p) => ctx.progress(p, "compare formats") }),
+    "image.encode": async ({ image, source, format, quality, background, probe, targetBytes, resizePercent, optimizePng }, ctx) =>
+      encodeImage(image, { source, format, quality, background, probe, targetBytes, resizePercent, optimizePng, signal: ctx.signal, onProgress: (p) => ctx.progress(p, "encode") }),
+    "image.compareFormats": async ({ image, source, quality, background, resizePercent, optimizePng, existing }, ctx) =>
+      compareFormats(image, { source, quality, background, resizePercent, optimizePng, existing, signal: ctx.signal, onProgress: (p) => ctx.progress(p, "compare formats") }),
     "beautify.export": async ({ image, settings, source, resources, format, quality }, ctx) =>
       renderBeautified(image, settings, { source, resources, format, quality, signal: ctx.signal, onProgress: (p) => ctx.progress(p, "compose") }),
     "compare.export": async ({ imageA, imageB, settings, a, b, alignment, format, quality }, ctx) =>

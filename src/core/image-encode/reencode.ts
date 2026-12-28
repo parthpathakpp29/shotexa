@@ -15,6 +15,7 @@ import { encodeIssue } from "./limits";
 import { MAX_TARGET_ATTEMPTS, searchTargetSize } from "./target-size";
 import { EncodeError, type EncodeErrorCode, type EncodeOptions, type EncodeResult, type FormatCandidate, type FormatComparisonResult } from "./types";
 import { encodeSize } from "./geometry";
+import { optimizePng } from "./png-optimize";
 import { readImageSize } from "@/core/image/image-size";
 import { sniffImageType } from "@/core/image/validate";
 
@@ -59,6 +60,23 @@ const transformFor = (o: Pick<EncodeOptions, "source" | "resizePercent">) => {
   return { ...IDENTITY_TRANSFORM, resize: size.width === o.source.width && size.height === o.source.height ? null : { scaleX: size.width / o.source.width, scaleY: size.height / o.source.height } };
 };
 
+/**
+ * Compress keeps a PNG a PNG by rewriting its stored samples, so no pixel passes through a canvas.
+ * Null when the source is another format, is being resized, or can't be rewritten safely.
+ */
+async function recompressSource(image: Blob, o: Pick<EncodeOptions, "source" | "resizePercent" | "optimizePng" | "signal" | "yieldBetweenTiles" | "onProgress">): Promise<Blob | null> {
+  const size = encodeSize(o.source, o.resizePercent);
+  if (!o.optimizePng || size.width !== o.source.width || size.height !== o.source.height) return null;
+  if (sniffImageType(new Uint8Array(await image.slice(0, 16).arrayBuffer())) !== "image/png") return null;
+  return optimizePng(image, { signal: o.signal, yieldBetweenBatches: o.yieldBetweenTiles, onProgress: o.onProgress });
+}
+
+/** The canvas PNG or its lossless rewrite, whichever is smaller. */
+async function smallerPng(blob: Blob, o: Pick<EncodeOptions, "optimizePng" | "signal" | "yieldBetweenTiles">): Promise<Blob> {
+  const optimized = o.optimizePng ? await optimizePng(blob, { signal: o.signal, yieldBetweenBatches: o.yieldBetweenTiles }) : null;
+  return optimized && optimized.size < blob.size ? optimized : blob;
+}
+
 const yieldForInput = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 export async function encodeImage(image: Blob, o: EncodeOptions): Promise<EncodeResult> {
@@ -68,7 +86,10 @@ export async function encodeImage(image: Blob, o: EncodeOptions): Promise<Encode
   try {
     // Checked before every Blob read: a read started while the page is being left is refused.
     if (o.signal?.aborted) throw new EncodeError("ENCODE_CANCELLED");
-    bitmap = await decodeSource(image, o.source);
+    const recompressed = o.format === "png" ? await recompressSource(image, { ...o, onProgress: (p) => o.onProgress?.(p * 0.8) }) : null;
+    if (o.signal?.aborted) throw new EncodeError("ENCODE_CANCELLED");
+    // Decoding the rewritten file also proves that this browser can open it at the right size.
+    bitmap = await decodeSource(recompressed ?? image, o.source);
     const decoded = bitmap;
     const transform = transformFor(o);
     const expected = encodeSize(o.source, o.resizePercent);
@@ -106,6 +127,9 @@ export async function encodeImage(image: Blob, o: EncodeOptions): Promise<Encode
       if (!main) throw new EncodeError("ENCODE_MEMORY_PRESSURE", "target search did not encode");
       quality = found.quality;
       target = { bytes: o.targetBytes!, metTarget: found.metTarget, attempts: found.attempts };
+    } else if (recompressed) {
+      main = { blob: recompressed, ...expected, strategy: "recompressed-png" as const };
+      await verifyEncoded(main.blob, o.format, expected);
     } else {
       main = await renderDecoded(bitmap, transform, {
         ...common,
@@ -113,6 +137,7 @@ export async function encodeImage(image: Blob, o: EncodeOptions): Promise<Encode
         quality: encoderQuality(o.format, o.quality),
         onProgress: (p) => o.onProgress?.(o.probe ? p * 0.8 : p),
       });
+      if (o.format === "png") main = { ...main, blob: await smallerPng(main.blob, o) };
       await verifyEncoded(main.blob, o.format, expected);
     }
     let probe: EncodeResult["probe"];
@@ -166,8 +191,10 @@ export async function compareFormats(
         o.onProgress?.((index + 1) / formats.length);
         continue;
       }
-      bitmap ??= await decodeSource(image, o.source);
-      const rendered = await renderDecoded(bitmap, transform, {
+      const recompressed = format === "png" ? await recompressSource(image, { ...o, onProgress: (progress) => o.onProgress?.((index + progress) / formats.length) }) : null;
+      if (o.signal?.aborted) throw new EncodeError("ENCODE_CANCELLED");
+      bitmap ??= await decodeSource(recompressed ?? image, o.source);
+      const rendered = recompressed ? { blob: recompressed, ...expected, strategy: "recompressed-png" as const } : await renderDecoded(bitmap, transform, {
         source: o.source,
         background: o.background,
         format,
@@ -177,8 +204,9 @@ export async function compareFormats(
         signal: o.signal,
         onProgress: (progress) => o.onProgress?.((index + progress) / formats.length),
       });
-      await verifyEncoded(rendered.blob, format, expected);
-      candidates.push({ blob: rendered.blob, bytes: rendered.blob.size, width: rendered.width, height: rendered.height, format, quality: o.quality, strategy: rendered.strategy });
+      const blob = format === "png" && !recompressed ? await smallerPng(rendered.blob, o) : rendered.blob;
+      await verifyEncoded(blob, format, expected);
+      candidates.push({ blob, bytes: blob.size, width: rendered.width, height: rendered.height, format, quality: o.quality, strategy: rendered.strategy });
       await (o.yieldBetweenTiles ?? yieldForInput)();
     }
     if (o.signal?.aborted) throw new EncodeError("ENCODE_CANCELLED");

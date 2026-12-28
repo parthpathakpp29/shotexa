@@ -353,7 +353,7 @@ export function WorkflowRunner({ recipe: initialRecipe, onExit }: { recipe: Work
         <aside className="hidden lg:block"><div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-xs">{desktopInspector ? inspector : null}</div></aside>
       </div>
     )}
-    {!idle && <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
+    {!idle && <div data-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
       <div className="flex gap-2">
         <Button className="h-11 flex-1 md:hidden" onClick={() => setSheet("steps")}><ListChecks /> Steps <span className="t-mono text-[11px] text-ink-3">{Math.min(snapshot.state.currentIndex + 1, recipe.steps.length)}/{recipe.steps.length}</span></Button>
         {!completed && <Button className="h-11 flex-1" onClick={() => setSheet("settings")}><Settings2 /> Settings</Button>}

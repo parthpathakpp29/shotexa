@@ -42,12 +42,9 @@ export function ProductDemoTranscript() {
     <details className="mt-4 max-w-2xl rounded-lg border border-line bg-surface px-4">
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-accent-ink">Read the product tour</summary>
       <ol className="t-body-sm list-decimal space-y-3 pb-4 pl-5 text-ink-2">
-        <li><strong className="text-ink">Add a screenshot.</strong> A chart screenshot opens in the workspace with a thumbnail at the left and the image preview in the centre. The workspace suggests tools, including Safe Share, Extract Text and PDF.</li>
-        <li><strong className="text-ink">Hide details.</strong> In the Blur tool, draw regions over the chart’s summary values. The controls offer blur, pixelate and blackout. The preview shows one area blurred and another covered with a solid black block.</li>
-        <li><strong className="text-ink">Make a PDF.</strong> With two screenshots in the file list, the page preview shows how the images will be divided. Review the suggested pagination, adjust a page break and use Export PDF when ready.</li>
-        <li><strong className="text-ink">Style the screenshot.</strong> In Beautifier, a browser frame and orange background surround the chart. The preview updates as the frame and layout settings change.</li>
-        <li><strong className="text-ink">Split a long screenshot.</strong> The Split tool previews two pieces. Equal mode divides the image into sections. In Custom mode, drag the horizontal guide and review the resulting piece sizes before export.</li>
-        <li><strong className="text-ink">Join screenshots.</strong> Smart Stitch scans two screenshots for overlap. The demo shows a pair with no confident shared area, so the images appear one after another. Review the seam, adjust the alignment if needed and use Export stitched image.</li>
+        <li><strong className="text-ink">Join two screenshots.</strong> Two screenshots of an invented order page are open in Smart Stitch. It finds the area they share, lines them up and marks the seam. Export stitched image saves one tall image.</li>
+        <li><strong className="text-ink">Hide private details.</strong> In Safe Share, Scan screenshot suggests two items to hide: a sample email address and a sample phone number. Redact Selected covers both with solid black. After you look over the final image and tick the box to confirm it, Download Reviewed Copy saves it.</li>
+        <li><strong className="text-ink">Shrink the file.</strong> Compress opens the redacted copy and saves a smaller PNG. The original and the result appear side by side with both file sizes.</li>
       </ol>
     </details>
   );

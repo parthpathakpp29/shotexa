@@ -4,13 +4,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PHOTO_ACCEPT } from "@/core/image-encode/photo-input";
-import { FORMAT_EXT, type OutputFormat } from "@/core/image-encode/formats";
-import type { ResizedImage, ResizeOptions } from "@/core/image-encode/advanced-resize";
+import { FORMAT_EXT, formatOfMime, type OutputFormat } from "@/core/image-encode/formats";
+import { sniffImageType } from "@/core/image/validate";
+import type { ResizedImage, ResizeOptions, Size } from "@/core/image-encode/advanced-resize";
 import { convertSizeEntry, formatSizeLimit, parseMaximumSize, type SizeUnit } from "@/core/size-limit";
 import { addLocalFiles, bytesLabel, control, DownloadButton, Field, FileDrop, FileList, JobStatus, muted, panel, rasterStage, ResultCue, useBlobUrl, useLocalJob, ZipDownload } from "./local-workspace";
 
+/** Half size: a resize that visibly does something, in the source's own format, whatever the image. */
 const defaults: ResizeOptions = {
-  width: 100, height: 100, unit: "%", dpi: 300, ratio: null, mode: "fit", format: "jpeg", quality: 0.9,
+  width: 50, height: 50, unit: "%", dpi: 300, ratio: null, mode: "fit", format: "jpeg", quality: 0.9,
   minimum: 0, maximum: null, reduceDimensions: false, background: "#ffffff",
 };
 const presets: Record<string, Partial<ResizeOptions>> = {
@@ -32,11 +34,46 @@ const canCreateWebp = () => new Promise<boolean>(resolve => {
   canvas.width = canvas.height = 1;
   canvas.toBlob(blob => resolve(blob?.type === "image/webp"), "image/webp");
 });
-type Result = { source: File; name: string; originalPreview?: Blob; value?: ResizedImage; limited?: boolean; error?: string };
+/** Each file keeps its own format. A browser that can't write WebP gets PNG, which keeps transparency. */
+async function sourceFormat(file: File, webp: boolean): Promise<OutputFormat> {
+  const mime = sniffImageType(new Uint8Array(await file.slice(0, 16).arrayBuffer()));
+  const format = mime ? formatOfMime(mime) : null;
+  return format === "webp" && !webp ? "png" : format ?? "jpeg";
+}
+
+/** Displayed dimensions, with any embedded rotation applied, without decoding in our own code. */
+function displayedSize(file: File, signal: AbortSignal): Promise<Size | null> {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    const finish = (size: Size | null) => { URL.revokeObjectURL(url); resolve(signal.aborted ? null : size); };
+    image.onload = () => finish({ width: image.naturalWidth, height: image.naturalHeight });
+    image.onerror = () => finish(null);
+    image.src = url;
+  });
+}
+type Result = { source: File; name: string; format?: OutputFormat; kept?: boolean; originalPreview?: Blob; value?: ResizedImage; limited?: boolean; error?: string };
+
+const grew = (row: Result) => !!row.value && row.value.blob.size > row.source.size;
+function sizeChange(before: number, after: number) {
+  const percent = Math.round(Math.abs(after - before) / before * 100);
+  return after === before ? "Same file size as the original." : `${percent < 1 ? "Under 1" : percent}% ${after < before ? "smaller" : "larger"} than the original (${bytesLabel(before)} to ${bytesLabel(after)}).`;
+}
+function whyLarger({ source, value, format, kept }: Result) {
+  if (value!.width * value!.height > value!.original.width * value!.original.height) return "It has more pixels.";
+  if (kept && format === "png" && formatOfMime(source.type) === "webp") return "This browser saves WebP images as PNG, which takes more space. Choose JPEG if you don’t need transparency.";
+  if (!kept && format && FORMAT_EXT[format] !== formatExtension(source)) return "Choose “Original” under Format, or lower the quality.";
+  return "The original was already well compressed. Choose smaller dimensions" + (format === "png" ? " or another format." : " or a lower quality.");
+}
+const formatExtension = (file: File) => { const format = formatOfMime(file.type); return format && FORMAT_EXT[format]; };
 
 export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
   const [files, setFiles] = useState<File[]>([]);
-  const [options, setOptions] = useState(defaults);
+  // HEIC conversion shares this workspace but keeps full size unless asked.
+  const [options, setOptions] = useState<ResizeOptions>(heic ? { ...defaults, width: 100, height: 100 } : defaults);
+  const [keepFormat, setKeepFormat] = useState(!heic);
+  const [firstSize, setFirstSize] = useState<{ file: File; size: Size } | null>(null);
+  const [plan, setPlan] = useState<{ from: Size; to: Size } | null>(null);
   const [results, setResults] = useState<Result[]>([]);
   const [selected, setSelected] = useState(0);
   const [ratioMode, setRatioMode] = useState("unlocked");
@@ -64,6 +101,39 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
     });
     return () => { active = false; };
   }, []);
+
+  const first = files[0];
+  useEffect(() => {
+    if (heic || !first) return;
+    const abort = new AbortController();
+    void displayedSize(first, abort.signal).then(size => { if (size && !abort.signal.aborted) setFirstSize({ file: first, size }); });
+    return () => abort.abort();
+  }, [heic, first]);
+
+  const from = firstSize && firstSize.file === first ? firstSize.size : null;
+  const ratio = ratioMode === "source" ? "source" as const : ratioMode === "custom" ? ratioWidth / ratioHeight : null;
+  useEffect(() => {
+    if (!from) return;
+    let active = true;
+    void import("@/core/image-encode/advanced-resize").then(({ plannedSize }) => {
+      if (!active) return;
+      // Half-typed numbers are normal while editing; Resize reports them if they are still there.
+      try { setPlan({ from, to: plannedSize(from, { ...options, ratio }) }); } catch { setPlan(null); }
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [from, options, ratio]);
+  const planned = plan && plan.from === from ? plan : null;
+
+  /** Switching units keeps the size being described instead of reading 50% as 50 pixels. */
+  async function changeUnit(unit: ResizeOptions["unit"]) {
+    if (unit === "%") { update({ unit, width: 50, height: 50 }); return; }
+    const target = planned?.to ?? { width: 1080, height: 1080 };
+    update({ unit });
+    const { pixelsInUnit } = await import("@/core/image-encode/advanced-resize");
+    // Only fill in a value the visitor has not started to change.
+    setOptions(prev => prev.unit !== unit || prev.width !== options.width || prev.height !== options.height ? prev
+      : { ...prev, width: pixelsInUnit(target.width, unit, prev.dpi), height: pixelsInUnit(target.height, unit, prev.dpi) });
+  }
 
   function update(patch: Partial<ResizeOptions>) {
     setOptions(prev => ({ ...prev, ...patch }));
@@ -99,16 +169,17 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
       for (let index = 0; index < files.length; index++) {
         signal.throwIfAborted();
         const source = files[index];
-        const name = source.name.replace(/\.[^.]+$/, "") + (heic ? "" : "-resized") + "." + FORMAT_EXT[options.format];
+        const format = keepFormat ? await sourceFormat(source, webp) : options.format;
+        const name = source.name.replace(/\.[^.]+$/, "") + (heic ? "" : "-resized") + "." + FORMAT_EXT[format];
         try {
-          const settings = { ...options, maximum, ratio: ratioMode === "source" ? "source" as const : ratioMode === "custom" ? ratioWidth / ratioHeight : null };
+          const settings = { ...options, format, maximum, ratio, optimizePng: !heic };
           const report = (fraction: number) => progress((index + fraction) / files.length, `Image ${index + 1} of ${files.length}`);
           const value = "convertNativeHeic" in engine
             ? await engine.convertNativeHeic(source, settings, signal, report)
             : await engine.resizeLocal(source, settings, signal, report);
           outputBytes += value.blob.size;
           if (outputBytes > 120_000_000) throw new Error("The outputs exceed the safe batch memory budget. Process fewer images.");
-          next.push({ source, name, originalPreview: heic ? undefined : source, value, limited });
+          next.push({ source, name, format, kept: keepFormat, originalPreview: heic ? undefined : source, value, limited });
         } catch (cause) {
           signal.throwIfAborted();
           next.push({ source, name, error: cause instanceof Error ? cause.message : "Could not encode this image." });
@@ -119,8 +190,9 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
     }, { batch: files.length > 1, completed: values => values.some(row => row.value), ready: values => {
       const encoded = values.flatMap(row => row.value ?? []);
       const missed = encoded.filter(value => !value.meetsRange).length;
+      const larger = heic ? 0 : values.filter(grew).length;
       if (!encoded.length) return "";
-      return `${encoded.length} of ${values.length} ${values.length === 1 ? "image" : "images"} ready to download.${missed ? ` ${missed} outside the requested size range.` : ""}`;
+      return `${encoded.length} of ${values.length} ${values.length === 1 ? "image" : "images"} ready to download.${missed ? ` ${missed} outside the requested size range.` : ""}${larger ? values.length === 1 ? " The file is larger than the original." : ` ${larger} larger than the original.` : ""}`;
     } });
     if (values) setResults(values);
   }
@@ -137,10 +209,10 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
         {!heic && <>
           <Field label="Preset"><select className={control} defaultValue="" onChange={event => {
             const preset = presets[event.target.value];
-            if (preset) { update({ ...defaults, ...preset }); changeMaximum(preset.maximum ? formatSizeLimit(preset.maximum, sizeUnit) : ""); if (preset.maximum) setLimitsOpen(true); setRatioMode(preset.ratio === "source" ? "source" : "unlocked"); }
+            if (preset) { update({ ...defaults, ...preset }); setKeepFormat(false); changeMaximum(preset.maximum ? formatSizeLimit(preset.maximum, sizeUnit) : ""); if (preset.maximum) setLimitsOpen(true); setRatioMode(preset.ratio === "source" ? "source" : "unlocked"); }
           }}><option value="">Custom settings</option>{Object.keys(presets).map(name => <option key={name}>{name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Unit"><select className={control} value={options.unit} onChange={event => update({ unit: event.target.value as ResizeOptions["unit"] })}>
+            <Field label="Unit"><select className={control} value={options.unit} onChange={event => void changeUnit(event.target.value as ResizeOptions["unit"])}>
               <option value="px">Pixels</option><option value="%">Percentage</option><option value="cm">Centimetres</option><option value="mm">Millimetres</option><option value="in">Inches</option>
             </select></Field>
             <Field label={options.unit === "%" ? "Scale (%)" : "Width"}><input className={control} type="number" min="0.01" step="any" value={options.width || ""} onChange={event => update({ width: Number(event.target.value) })} /></Field>
@@ -156,6 +228,7 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
               {options.unit !== "px" && <Field label="DPI for sizing"><input className={control} type="number" min={36} max={1200} value={options.dpi || ""} onChange={event => update({ dpi: Number(event.target.value) })} /></Field>}
             </>}
           </div>
+          {first && planned && <p className={muted} data-testid="resize-plan">{files.length > 1 ? "First image" : "Dimensions"}: {planned.from.width} × {planned.from.height} → <strong className="font-semibold text-ink">{planned.to.width} × {planned.to.height} px</strong>{planned.from.width === planned.to.width && planned.from.height === planned.to.height ? " (no change)" : planned.to.width * planned.to.height > planned.from.width * planned.from.height ? " (enlarged, so expect a larger file)" : ""}</p>}
           {options.unit !== "%" && <Field label="Fit mode" hint={modes[options.mode]}>
             <select className={control} value={options.mode} onChange={event => update({ mode: event.target.value as ResizeOptions["mode"] })}>
               <option value="fit">Fit inside</option><option value="fill">Fill with padding</option><option value="crop">Crop to fill</option><option value="stretch">Stretch</option>
@@ -164,13 +237,19 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
           {options.unit !== "%" && options.unit !== "px" && <p className={muted}>DPI determines the output pixel count. JPEG and PNG include print density. For WebP, set the physical size in the print dialog.</p>}
         </>}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Format"><select className={control} value={options.format} onChange={event => update({ format: event.target.value as OutputFormat })}>
+          <Field label="Format"><select className={control} value={keepFormat ? "source" : options.format} onChange={event => {
+            const same = event.target.value === "source";
+            setKeepFormat(same);
+            update(same ? {} : { format: event.target.value as OutputFormat });
+          }}>
+            {!heic && <option value="source">Original</option>}
             <option value="jpeg">JPEG</option><option value="png">PNG</option>{webp && <option value="webp">WebP</option>}
           </select></Field>
-          {options.format !== "png" && <Field label="Quality (%)"><input className={control} type="number" min={50} max={100} value={Math.round(options.quality * 100) || ""} onChange={event => update({ quality: Number(event.target.value) / 100 })} /></Field>}
-          {options.format === "jpeg" && <Field label="JPEG background"><input className={control} type="color" value={options.background} onChange={event => update({ background: event.target.value })} /></Field>}
+          {(keepFormat || options.format !== "png") && <Field label="Quality (%)"><input className={control} type="number" min={50} max={100} value={Math.round(options.quality * 100) || ""} onChange={event => update({ quality: Number(event.target.value) / 100 })} /></Field>}
+          {!keepFormat && options.format === "jpeg" && <Field label="JPEG background"><input className={control} type="color" value={options.background} onChange={event => update({ background: event.target.value })} /></Field>}
         </div>
-        {!webp && <p className={muted}>This browser cannot create WebP files, so JPEG and PNG are available.</p>}
+        {keepFormat && <p className={muted}>Quality applies to JPEG and WebP. PNG stays lossless and keeps transparency.</p>}
+        {!webp && <p className={muted}>This browser cannot create WebP files, so JPEG and PNG are available.{keepFormat ? " WebP images are saved as PNG." : ""}</p>}
         {!heic && <details className="rounded-lg border border-line p-3" open={limitsOpen} onToggle={event => setLimitsOpen(event.currentTarget.open)}>
           <summary className="cursor-pointer font-medium">File-size requirements</summary>
           <div className="mt-3 grid gap-3">
@@ -204,6 +283,8 @@ export function ImageWorkspace({ heic = false }: { heic?: boolean }) {
             <div className="min-w-0 flex-1">
               <button type="button" aria-pressed={selected === index} className="min-h-9 max-w-full break-all text-left text-sm font-semibold text-accent-ink underline underline-offset-4" onClick={() => setSelected(index)}>{row.source.name}</button>
               {row.value && <p className={row.value.meetsRange ? muted : "text-sm leading-relaxed text-error"}>{row.value.width} × {row.value.height} px · {row.value.blob.size.toLocaleString("en-US")} bytes · {row.value.meetsRange ? row.limited ? "Within size requirements" : "Ready" : "Outside requested size range"}{row.value.dimensionReduced ? " · dimensions reduced" : ""}{row.value.convertedToSrgb ? " · colours converted to sRGB" : ""}</p>}
+              {!heic && row.value && <p className={grew(row) ? "text-sm font-medium text-warning" : muted} data-testid="resize-size-change">{sizeChange(row.source.size, row.value.blob.size)}{grew(row) && ` ${whyLarger(row)}`}</p>}
+              {row.value && !row.value.meetsRange && row.format === "png" && <p className={muted}>PNG has no quality setting. Choose JPEG or WebP, or allow smaller dimensions, to reach a size limit.</p>}
               {row.error && <p className="text-sm text-error">{row.error}</p>}
             </div>
             {row.value && <DownloadButton blob={row.value.blob} name={row.name} />}

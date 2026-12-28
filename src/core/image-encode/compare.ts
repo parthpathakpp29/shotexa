@@ -40,6 +40,14 @@ export function compareSize(original: number, output: number): SizeComparison {
   return { original, output, delta, saved: Math.max(0, -delta), percent, outcome };
 }
 
+/** Below this, a "compressed" copy is not worth swapping for the original. */
+export const MEANINGFUL_SAVING = 0.01;
+
+/** Whether Compress achieved its purpose. A smaller file by a rounding error does not count. */
+export function isMeaningfulSaving(original: number, output: number): boolean {
+  return original - output >= original * MEANINGFUL_SAVING && output < original;
+}
+
 export interface Suggestion {
   message: string;
   /** Settings the "Try it" button applies. */
@@ -56,9 +64,9 @@ export function suggest(input: { format: OutputFormat; quality: number; comparis
   const probeLabel = probe ? `${FORMAT_LABEL[probe.format]} at ${Math.round(probe.quality * 100)}%` : "";
 
   if (format === "png") {
-    // The browser's PNG encoder is lossless with no quality setting: the only lever is the format.
+    // PNG output is lossless with no quality setting: the only lever left is the format.
     if (probeWins) return { message: `${probeLabel} would be ${probeSaving!.percent}% smaller than the original.`, apply: { format: probe!.format, quality: probe!.quality } };
-    if (comparison.outcome !== "smaller") return { message: "This PNG encode did not reduce the file size. Measure WebP to compare its size and text detail.", apply: { format: "webp", quality: SUGGESTED_QUALITY } };
+    if (!isMeaningfulSaving(comparison.original, comparison.output)) return { message: "Lossless PNG can’t make this file meaningfully smaller. Measure WebP to compare its size and text detail.", apply: { format: "webp", quality: SUGGESTED_QUALITY } };
     return null;
   }
   if (comparison.outcome === "smaller") return null;

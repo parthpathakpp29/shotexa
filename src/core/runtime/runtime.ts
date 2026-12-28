@@ -1544,7 +1544,7 @@ export function createWorkspaceRuntime(opts: {
     // Existing API callers retain their measured PNG hint; Compressor UI measures alternatives on intent.
     const probe = measureAlternative && format === "png" ? { format: "webp" as const, quality: 0.8 } : undefined;
     const targetBytes = tool === "compress" && format !== "png" ? settings.targetBytes : null;
-    const input = { source, format, quality: settings.quality, background: settings.background, probe, targetBytes, resizePercent: percent };
+    const input = { source, format, quality: settings.quality, background: settings.background, probe, targetBytes, resizePercent: percent, optimizePng: tool === "compress" };
     return encodeSession.run(cacheKey, blob, async (signal) => {
       const jobId = `encode:${++encodeJobSequence}`;
       job(jobId, "encode", "running", 0);
@@ -1590,7 +1590,7 @@ export function createWorkspaceRuntime(opts: {
           const entry = encodeSession.peek<EncodeRunResult>(`encode:${encodeRequestKey(tool, sourceId, file, { ...settings, format, targetBytes: null })}:${tool !== "compress"}`, blob);
           return entry ? [{ ...entry, strategy: "single-canvas" as const } satisfies FormatCandidate] : [];
         });
-        const input = { source, quality: settings.quality, background: settings.background, resizePercent: percent, existing };
+        const input = { source, quality: settings.quality, background: settings.background, resizePercent: percent, optimizePng: tool === "compress", existing };
         const onProgress = (progress: number) => { if (!signal.aborted) job(jobId, "encode", "running", progress); };
         const comparison = caps.offscreenCanvas
           ? await broker.run("image", "image.compareFormats", { image: blob, ...input }, { signal, onProgress })
@@ -1751,13 +1751,15 @@ export function createWorkspaceRuntime(opts: {
             const encode = operation === "compress" ? settings.compress : settings.convert;
             const quality = encode.quality;
             const background = operation === "convert" ? settings.convert.background : "#ffffff";
+            const optimizePng = operation === "compress";
             const encoded = caps.offscreenCanvas
-              ? await broker.run("image", "image.encode", { image: blob, source, format, quality, background }, { signal: abort.signal, onProgress })
+              ? await broker.run("image", "image.encode", { image: blob, source, format, quality, background, optimizePng }, { signal: abort.signal, onProgress })
               : await (await import("@/core/image-encode/reencode")).encodeImage(blob, {
                   source,
                   format,
                   quality,
                   background,
+                  optimizePng,
                   signal: abort.signal,
                   createCanvas: (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h }),
                   yieldBetweenTiles: timeSlicer(),

@@ -296,6 +296,14 @@
   50% { transform: translateY(-3px); }
 }
 
+/* A tool's phone action bar stays usable while the analytics choices are open. */
+@media (max-width: 1023.98px) {
+  html:has([data-action-bar]) [data-analytics-panel] {
+    bottom: calc(3.3125rem + max(0.5rem, env(safe-area-inset-bottom)));
+    padding-bottom: 0.75rem;
+  }
+}
+
 /* Product demo enters as one composed surface, rather than animating its individual contents. */
 .product-demo-copy,
 .product-demo-frame {
