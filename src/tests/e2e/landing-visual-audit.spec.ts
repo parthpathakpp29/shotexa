@@ -18,7 +18,7 @@ test.describe("landing visual audit", () => {
     page.on("console", (message) => message.type() === "error" && consoleErrors.push(message.text()));
     page.on("pageerror", (error) => consoleErrors.push(error.message));
     page.on("request", (request) => {
-      if (request.url().includes("/product/shotexa-demo.mov")) videoRequests.push(request.url());
+      if (request.url().includes("/product/shotexa-tour.mp4")) videoRequests.push(request.url());
     });
     // At 960px the demo's intro can already enter its real visibility observer.
     // Verify deferred loading while the whole section is actually below the fold.
@@ -36,7 +36,7 @@ test.describe("landing visual audit", () => {
     await workflowPanel.scrollIntoViewIfNeeded();
     await workflowPanel.screenshot({ path: test.info().outputPath("desktop-workflow.png") });
     await page.getByTestId("home-product-demo").scrollIntoViewIfNeeded();
-    await expect(demo).toHaveAttribute("src", "/product/shotexa-demo.mov");
+    await expect(demo).toHaveAttribute("src", "/product/shotexa-tour.mp4");
     if (browserName === "chromium") {
       await expect.poll(() => demo.evaluate((video) => (video as HTMLVideoElement).paused)).toBe(false);
     } else {
@@ -69,7 +69,7 @@ test.describe("landing visual audit", () => {
     await workflowPanel.scrollIntoViewIfNeeded();
     await workflowPanel.screenshot({ path: test.info().outputPath("mobile-workflow.png") });
     await page.getByTestId("home-product-demo").scrollIntoViewIfNeeded();
-    await expect(demo).toHaveAttribute("src", "/product/shotexa-demo.mov");
+    await expect(demo).toHaveAttribute("src", "/product/shotexa-tour.mp4");
     await capture(page, "mobile-product-demo.png");
     await page.getByTestId("home-toolbox").scrollIntoViewIfNeeded();
     await capture(page, "mobile-toolbox.png");
@@ -84,7 +84,7 @@ test.describe("landing visual audit", () => {
     const demo = page.getByTestId("product-demo-video");
     await expect(demo).not.toHaveAttribute("src");
     await page.getByTestId("home-product-demo").scrollIntoViewIfNeeded();
-    await expect(demo).toHaveAttribute("src", "/product/shotexa-demo.mov");
+    await expect(demo).toHaveAttribute("src", "/product/shotexa-tour.mp4");
     await expect.poll(() => demo.evaluate((video) => (video as HTMLVideoElement).paused)).toBe(true);
     await expect(page.getByRole("button", { name: "Play Shotexa product demo" })).toBeVisible();
   });

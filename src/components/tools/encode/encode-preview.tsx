@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Mono } from "@/components/ui/primitives";
 import { BitmapCanvas } from "@/components/workspace/bitmap-canvas";
 import { useWorkspace } from "@/components/workspace/workspace-provider";
-import { compareSize, suggest, type Suggestion } from "@/core/image-encode/compare";
+import { compareSize, isMeaningfulSaving, suggest, type Suggestion } from "@/core/image-encode/compare";
 import { FORMAT_LABEL, formatOfMime, supportsQuality, type OutputFormat } from "@/core/image-encode/formats";
 import type { EncodeRunResult } from "@/core/runtime/runtime";
 import { cn } from "@/lib/cn";
@@ -110,7 +110,7 @@ function Comparison({ result, stale, busy, blocked, onRun, onApply, source, onRe
   const suggestedSize = suggestedPercent === null ? null : encodeSize(source, suggestedPercent);
   return (
     <div
-      className={cn("mt-4 rounded-lg border p-4", stale ? "border-line bg-surface-3" : c.outcome === "larger" ? "border-[#f0dcb4] bg-warning-soft" : "border-[#cfe5d6] bg-success-soft")}
+      className={cn("mt-4 rounded-lg border p-4", stale ? "border-line bg-surface-3" : c.outcome === "larger" ? "border-[#f0dcb4] bg-warning-soft" : result.tool === "compress" && !isMeaningfulSaving(c.original, c.output) ? "border-line bg-surface" : "border-[#cfe5d6] bg-success-soft")}
       data-testid="encode-comparison"
       data-original={c.original}
       data-output={c.output}
@@ -130,7 +130,7 @@ function Comparison({ result, stale, busy, blocked, onRun, onApply, source, onRe
         </div>
         <div>
           <dt className="t-micro text-ink-3">{c.outcome === "larger" ? "Larger by" : "Saved"}</dt>
-          <dd className={cn("font-mono", c.outcome === "larger" ? "text-warning" : "text-success")} data-testid="encode-saved">
+          <dd className={cn("font-mono", c.outcome === "larger" ? "text-warning" : isMeaningfulSaving(c.original, c.output) ? "text-success" : "text-ink")} data-testid="encode-saved">
             {c.outcome === "same" ? "No change" : `${formatBytes(Math.abs(c.delta))} (${c.outcome === "larger" ? "+" : ""}${c.percent}%)`}
           </dd>
         </div>

@@ -40,6 +40,7 @@ export function AnalyticsConsent({ enabled }: { enabled: boolean }) {
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const lastPage = useRef<string | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -70,6 +71,25 @@ export function AnalyticsConsent({ enabled }: { enabled: boolean }) {
     if (tool) trackAnalyticsEvent("tool_opened", tool.id);
   }, [enabled, preference, ready, pathname]);
 
+  // Safari ignores scroll-padding when focus moves, so lift a focused control clear of the panel here.
+  const panelOpen = enabled && (preference === null || settingsOpen);
+  useEffect(() => {
+    if (!panelOpen) return;
+    const reveal = (event: FocusEvent) => {
+      const target = event.target;
+      requestAnimationFrame(() => {
+        const panel = panelRef.current;
+        if (!panel || !(target instanceof Element) || panel.contains(target) || !target.matches(":focus-visible")) return;
+        // Fixed bars and dialogs do not move with the page, and the panel already sits clear of them.
+        if (target.closest("[data-action-bar], [role=dialog]")) return;
+        const hidden = target.getBoundingClientRect().bottom + 12 - panel.getBoundingClientRect().top;
+        if (hidden > 0) window.scrollBy(0, hidden);
+      });
+    };
+    document.addEventListener("focusin", reveal);
+    return () => document.removeEventListener("focusin", reveal);
+  }, [panelOpen]);
+
   if (!enabled) return null;
 
   function choose(value: Exclude<AnalyticsPreference, null>) {
@@ -96,15 +116,15 @@ export function AnalyticsConsent({ enabled }: { enabled: boolean }) {
       strategy="lazyOnload"
       onReady={() => { if (configureAnalytics(window.location.pathname)) setReady(true); }}
     />}
-    {(preference === null || settingsOpen) && <section role="region" aria-label="Analytics choices" className="fixed inset-x-0 bottom-0 z-40 max-h-[90dvh] overflow-y-auto overscroll-contain border-t border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-md sm:inset-x-4 sm:bottom-4 sm:mx-auto sm:max-w-2xl sm:rounded-xl sm:border sm:p-5">
+    {panelOpen && <section ref={panelRef} role="region" aria-label="Analytics choices" data-analytics-panel className="fixed inset-x-0 bottom-0 z-40 max-h-[90dvh] overflow-y-auto overscroll-contain border-t border-line bg-surface px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-md sm:inset-x-4 sm:bottom-4 sm:mx-auto sm:max-w-2xl sm:rounded-xl sm:border sm:p-5">
       <div className="mx-auto max-w-2xl">
-        <h2 className="font-display text-xl text-ink">Analytics choices</h2>
-        <p className="t-body-sm mt-2 text-ink-2">Vercel Analytics counts public-page visits without cookies where permitted. Google Analytics is optional. All tools keep working and your files stay on your device.</p>
-        <Link href="/privacy" className="inline-flex min-h-10 items-center text-sm font-medium text-accent-ink underline underline-offset-4">Read the privacy details</Link>
-        {storageError && <p role="alert" className="text-sm text-error">This browser cannot save your Google Analytics choice, so Google Analytics stays off.</p>}
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          <Button variant="secondary" className="min-h-11 w-full px-2" onClick={() => choose("rejected")}>Reject Google Analytics</Button>
-          <Button variant="secondary" className="min-h-11 w-full px-2" onClick={() => choose("accepted")}>Accept Google Analytics</Button>
+        {/* Phones keep the heading for screen readers only: the region is already labelled and the space belongs to the page. */}
+        <h2 className="font-display text-xl text-ink max-sm:sr-only">Analytics choices</h2>
+        <p className="text-[13px] leading-[1.45] text-ink-2 sm:mt-2 sm:text-sm">Google Analytics is optional and uses cookies. Vercel Analytics counts visits without them. Files stay on your device. <Link href="/privacy" className="font-medium text-accent-ink underline underline-offset-2">Privacy details</Link></p>
+        {storageError && <p role="alert" className="mt-1 text-sm text-error">This browser cannot save your Google Analytics choice, so Google Analytics stays off.</p>}
+        <div className="mt-2.5 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3">
+          <Button variant="secondary" className="min-h-11 w-full whitespace-normal px-2 text-sm leading-tight" onClick={() => choose("rejected")}>Reject Google Analytics</Button>
+          <Button variant="secondary" className="min-h-11 w-full whitespace-normal px-2 text-sm leading-tight" onClick={() => choose("accepted")}>Accept Google Analytics</Button>
         </div>
       </div>
     </section>}

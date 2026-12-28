@@ -32,6 +32,8 @@ export interface EncodeOptions {
   /** Bounded JPEG/WebP search target. PNG never accepts a made-up quality target. */
   targetBytes?: number | null;
   resizePercent?: number;
+  /** Compress: also rewrite PNG output losslessly and keep the smallest file (`png-optimize`). */
+  optimizePng?: boolean;
   createCanvas?: (width: number, height: number) => OffscreenCanvas | HTMLCanvasElement;
   yieldBetweenTiles?: () => Promise<void>;
   signal?: { readonly aborted: boolean };
@@ -43,7 +45,7 @@ export interface EncodeResult {
   width: number;
   height: number;
   format: OutputFormat;
-  strategy: "single-canvas" | "tiled-png";
+  strategy: "single-canvas" | "tiled-png" | "recompressed-png";
   ms: number;
   /** The actual quality used; it can be lower than the selected cap after target search. */
   quality: number;
@@ -59,7 +61,7 @@ export interface FormatCandidate {
   format: OutputFormat;
   quality: number;
   bytes: number;
-  strategy: "single-canvas" | "tiled-png";
+  strategy: "single-canvas" | "tiled-png" | "recompressed-png";
 }
 
 export interface FormatComparisonResult {

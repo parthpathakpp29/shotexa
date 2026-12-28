@@ -116,7 +116,9 @@ test("a 24 MP iPhone photo converts and the result works in other tools", async 
   await page.goto("/image-resizer");
   await page.getByLabel("Choose images", { exact: true }).setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer });
   await page.getByRole("button", { name: "Resize images" }).click();
-  await expect(page.getByText(/^5712 × 4284 px · .* · Ready$/)).toBeVisible({ timeout: 60_000 });
+  // Image Resizer starts at half size, and says so before any work.
+  await expect(page.getByTestId("resize-plan")).toHaveText("Dimensions: 5712 × 4284 → 2856 × 2142 px");
+  await expect(page.getByText(/^2856 × 2142 px · .* · Ready$/)).toBeVisible({ timeout: 60_000 });
 
   await page.goto("/jpg-to-pdf");
   await page.getByLabel("Add images", { exact: true }).setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer });
@@ -145,7 +147,8 @@ for (const path of ["/heic-to-jpg", "/image-resizer"]) {
   test(`${path} offers WebP only where the browser can create it`, async ({ page, browser }) => {
     await page.goto(path);
     const format = page.getByLabel("Format", { exact: true });
-    await expect(format.locator("option")).toHaveText(["JPEG", "PNG", "WebP"]);
+    const same = path === "/image-resizer" ? ["Original"] : [];
+    await expect(format.locator("option")).toHaveText([...same, "JPEG", "PNG", "WebP"]);
     await expect(page.getByText(/This browser cannot create WebP/)).toHaveCount(0);
 
     // Safari answers an unsupported type with a PNG, as the HTML standard requires.
@@ -159,7 +162,7 @@ for (const path of ["/heic-to-jpg", "/image-resizer"]) {
     });
     await safari.goto(new URL(path, page.url()).toString());
     await expect(safari.getByText(/This browser cannot create WebP/)).toBeVisible();
-    await expect(safari.getByLabel("Format", { exact: true }).locator("option")).toHaveText(["JPEG", "PNG"]);
+    await expect(safari.getByLabel("Format", { exact: true }).locator("option")).toHaveText([...same, "JPEG", "PNG"]);
     await safari.close();
   });
 }

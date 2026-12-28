@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { PNG } from "pngjs";
 import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
-import { resizeBox, resizePlacement, type ResizeOptions } from "@/core/image-encode/advanced-resize";
+import { pixelsInUnit, plannedSize, resizeBox, resizePlacement, type ResizeOptions } from "@/core/image-encode/advanced-resize";
 import { searchTargetSize } from "@/core/image-encode/target-size";
 import { withPrintDensity } from "@/core/image-encode/print-density";
 import { inspectHeic } from "@/core/conversion/native-heic";
@@ -14,6 +14,17 @@ import { buildPayload, emptyPayload, parseQrCsv, webDestination } from "@/core/q
 const defaults: ResizeOptions = { width: 600, height: 400, unit: "px", dpi: 300, ratio: null, mode: "fit", format: "jpeg", quality: 0.9, minimum: 0, maximum: null, reduceDimensions: false, background: "#fff" };
 
 describe("advanced resize planning", () => {
+  it("states the exact output size before processing and keeps it when the unit changes", () => {
+    const source = { width: 1440, height: 900 };
+    const half = plannedSize(source, { ...defaults, width: 50, height: 50, unit: "%" });
+    expect(half).toEqual({ width: 720, height: 450 });
+    for (const unit of ["px", "in", "cm", "mm"] as const) {
+      const size = plannedSize(source, { ...defaults, unit, width: pixelsInUnit(half.width, unit, 300), height: pixelsInUnit(half.height, unit, 300) });
+      expect(Math.abs(size.width - half.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(size.height - half.height)).toBeLessThanOrEqual(1);
+    }
+  });
+
   it("converts print measures and applies a specified aspect ratio", () => {
     expect(resizeBox({ width: 400, height: 200 }, { ...defaults, width: 5.08, height: 2.54, unit: "cm" })).toEqual({ width: 600, height: 300 });
     expect(resizeBox({ width: 400, height: 200 }, { ...defaults, ratio: "source" })).toEqual({ width: 600, height: 300 });

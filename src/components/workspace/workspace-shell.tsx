@@ -20,6 +20,8 @@ import { FileTray } from "./file-tray";
 import { useDropTarget, useWorkspace } from "./workspace-provider";
 
 export interface ExportAction {
+  /** Phone action bar text, when "Export" would hide what the button does now. */
+  shortLabel?: string;
   label: string;
   onClick(): void;
   disabled?: boolean;
@@ -305,7 +307,7 @@ export function WorkspaceShell({
       </div>
 
       {/* Mobile: sticky action bar + sheets */}
-      {!desktop && <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden">
+      {!desktop && <div data-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden">
         <div className="flex items-center gap-1">
           <MobileBarButton buttonRef={filesTrigger} label={`Files (${count})`} visibleLabel={`Files ${count}`} onClick={() => setSheet("files")}>
             <Images />
@@ -322,7 +324,7 @@ export function WorkspaceShell({
           {exportAction && (
             <Button variant="primary" size="lg" className="ml-auto h-11" onClick={exportAction.onClick} disabled={exportAction.disabled || exportAction.busy} aria-busy={exportAction.busy || undefined}>
               {exportAction.busy ? <Loader2 className="animate-spin" /> : <Download />}
-              Export
+              {exportAction.shortLabel ?? "Export"}
             </Button>
           )}
         </div>

@@ -19,7 +19,7 @@ import { ContinueWith } from "@/components/workspace/continue-with";
 import { useWorkspace, useWorkspaceContext } from "@/components/workspace/workspace-provider";
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 import { continuationsFor, TOOLS } from "@/config/tools";
-import { compareSize } from "@/core/image-encode/compare";
+import { compareSize, isMeaningfulSaving } from "@/core/image-encode/compare";
 import { FORMAT_LABEL, OUTPUT_FORMATS, supportsQuality } from "@/core/image-encode/formats";
 import { encodeIssue } from "@/core/image-encode/limits";
 import { customOutputName, encodeRequestKey, formatComparisonKey, resolveFormat } from "@/core/image-encode/settings";
@@ -92,6 +92,9 @@ function EncodeWorkspace({ tool, preset }: { tool: EncodeToolId; preset?: Format
   const blocked = !!encodeIssue(file, format, typeof CompressionStream !== "undefined", percent) || sourceMismatch;
   const comparisonReason = file.width * file.height > 16_000_000 ? "Measuring three formats is limited to 16 megapixels. Check one format at a time for larger images." : OUTPUT_FORMATS.some((candidate) => encodeIssue(file, candidate, typeof CompressionStream !== "undefined", percent)) ? "At least one format exceeds browser limits at these dimensions. Choose smaller dimensions or check one format at a time." : null;
   const verb = tool === "compress" ? "Compress" : "Convert";
+  // Compress only counts as done when the file really got smaller. Otherwise the original wins and
+  // saving the copy anyway takes a second, clearly labelled decision.
+  const missed = tool === "compress" && !!current && !isMeaningfulSaving(current.originalBytes, current.bytes);
 
   async function encode(): Promise<EncodeRunResult | null> {
     const state = runtime.store.getState();
@@ -122,6 +125,10 @@ function EncodeWorkspace({ tool, preset }: { tool: EncodeToolId; preset?: Format
     try {
       const result = current ?? (await encode());
       const state = runtime.store.getState();
+      if (tool === "compress" && !current && result && !isMeaningfulSaving(result.originalBytes, result.bytes)) {
+        toast({ type: "warning", message: "Nothing was downloaded", description: "Compressing at these settings doesn’t make this image meaningfully smaller." });
+        return;
+      }
       if (!result || state.selectedId !== assetId || !state.files[assetId] || encodeRequestKey(tool, assetId, state.files[assetId], state.encode[tool]) !== key) return;
       const named = tool === "convert" ? { ...result, name: customOutputName(outputName, asset.name, result.format) } : result;
       const id = saved?.result.blob === named.blob && saved.result.name === named.name && state.files[saved.id] ? saved.id : runtime.saveEncoded(named);
@@ -195,7 +202,7 @@ function EncodeWorkspace({ tool, preset }: { tool: EncodeToolId; preset?: Format
     <WorkspaceShell
       tool={tool}
       status={status}
-      exportAction={{ label: tool === "compress" ? current ? current.target?.metTarget === false ? "Download measured result" : "Download compressed image" : "Compress & download" : `Convert to ${FORMAT_LABEL[format]}`, onClick: exportResult, disabled: blocked, busy }}
+      exportAction={{ label: tool === "compress" ? missed ? current!.bytes > current!.originalBytes ? "Save larger copy anyway" : "Save copy anyway" : current ? current.target?.metTarget === false ? "Download measured result" : "Download compressed image" : "Compress & download" : `Convert to ${FORMAT_LABEL[format]}`, shortLabel: missed ? "Save anyway" : undefined, onClick: exportResult, disabled: blocked, busy }}
       fileHint={`Select any screenshot or Shotexa result to ${verb.toLowerCase()} it. Your original is never changed — the result is a new file.`}
       inspectorTitle={`${verb} settings`}
       canvas={
@@ -218,6 +225,7 @@ function EncodeWorkspace({ tool, preset }: { tool: EncodeToolId; preset?: Format
               <Button variant="secondary" className="mt-3 min-h-11" onClick={cancel}>Cancel {tool === "compress" ? "compression" : "conversion"}</Button>
             </div>
           )}
+          {missed && !busy && <NoSaving result={current!} />}
           <EncodePreview
             key={selectedId}
             tool={tool}
@@ -254,17 +262,34 @@ function EncodeWorkspace({ tool, preset }: { tool: EncodeToolId; preset?: Format
   );
 }
 
+/** Says plainly that compression did not help, before anything is downloaded. */
+function NoSaving({ result }: { result: EncodeRunResult }) {
+  const larger = result.bytes > result.originalBytes;
+  const metAlready = result.target && result.originalBytes <= result.target.bytes;
+  return (
+    <Notice tone="warning" icon={<AlertTriangle />} title={larger ? "Your original is already smaller" : "This image is already well compressed"} className="mb-4" data-testid="encode-no-saving">
+      {larger
+        ? `These settings produced ${formatBytes(result.bytes)}, compared with ${formatBytes(result.originalBytes)} for your original.`
+        : `The best result with these settings is ${formatBytes(result.bytes)}, almost the same as your original.`}{" "}
+      {metAlready && `Your original already meets the ${formatBytes(result.target!.bytes)} target. `}
+      Keep your original, or try another format, quality or smaller dimensions.
+    </Notice>
+  );
+}
+
 function SavedResult({ tool, saved, onDownload }: { tool: EncodeToolId; saved: { id: string; result: EncodeRunResult }; onDownload(): void }) {
   const exists = useWorkspace((s) => !!s.files[saved.id]);
   if (!exists) return null;
   const r = saved.result;
   const c = compareSize(r.originalBytes, r.bytes);
+  const missed = tool === "compress" && !isMeaningfulSaving(r.originalBytes, r.bytes);
+  const warn = missed || c.outcome === "larger" || r.target?.metTarget === false;
   return (
     <div className="mt-6" data-testid="encode-result">
       <Notice
-        tone={c.outcome === "larger" || r.target?.metTarget === false ? "warning" : "success"}
-        icon={<Check />}
-        title={tool === "compress" ? r.target?.metTarget === false ? "Image ready; target could not be reached" : "Compressed image ready" : `Converted to ${FORMAT_LABEL[r.format]}`}
+        tone={warn ? "warning" : "success"}
+        icon={warn ? <AlertTriangle /> : <Check />}
+        title={missed ? c.outcome === "larger" ? "Copy saved, but it is larger than the original" : "Copy saved, with no meaningful size change" : tool === "compress" ? r.target?.metTarget === false ? "Image ready; target could not be reached" : "Compressed image ready" : `Converted to ${FORMAT_LABEL[r.format]}`}
         actions={
           <Button variant="secondary" onClick={onDownload}>
             <Download /> Download again

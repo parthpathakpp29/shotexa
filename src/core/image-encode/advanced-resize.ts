@@ -3,6 +3,7 @@ import { readImageSize } from "@/core/image/image-size";
 import { encodeCanvas, prepareBackground } from "./encode";
 import { FORMAT_MIME, type OutputFormat } from "./formats";
 import { decodePhoto } from "./photo-input";
+import { optimizePng } from "./png-optimize";
 import { withPrintDensity } from "./print-density";
 import { MAX_TARGET_ATTEMPTS, searchTargetSize } from "./target-size";
 
@@ -23,6 +24,8 @@ export interface ResizeOptions {
   maximum: number | null;
   reduceDimensions: boolean;
   background: string;
+  /** Rewrite PNG output losslessly, because the browser's own encoder favours speed over size. */
+  optimizePng?: boolean;
 }
 export interface ResizedImage extends Size {
   blob: Blob;
@@ -55,6 +58,18 @@ export function resizeBox(source: Size, options: ResizeOptions): Size {
   const box = { width: Math.max(1, Math.round(size.width)), height: Math.max(1, Math.round(size.height)) };
   assertRasterSize(box.width, box.height);
   return box;
+}
+
+/** The same physical or pixel size expressed in another unit, for switching units without a jump. */
+export function pixelsInUnit(pixels: number, unit: Exclude<ResizeUnit, "%">, dpi: number): number {
+  if (unit === "px") return Math.max(1, Math.round(pixels));
+  const perInch = unit === "in" ? 1 : unit === "cm" ? 2.54 : 25.4;
+  return Math.max(0.01, Math.round((pixels / dpi) * perInch * 100) / 100);
+}
+
+/** Exact output dimensions for a source, before any optional reduction to meet a byte limit. */
+export function plannedSize(source: Size, options: ResizeOptions): Size {
+  return resizePlacement(source, resizeBox(source, options), options.mode).canvas;
 }
 
 export function resizePlacement(source: Size, box: Size, mode: ResizeMode) {
@@ -114,6 +129,11 @@ export async function resizeBitmap(
         signal?.throwIfAborted();
         if (!blob || blob.type !== FORMAT_MIME[format]) throw new Error("This browser could not export the selected format.");
         if (options.unit === "cm" || options.unit === "mm" || options.unit === "in") blob = await withPrintDensity(blob, options.dpi);
+        if (format === "png" && options.optimizePng) {
+          const optimized = await optimizePng(blob, { signal });
+          signal?.throwIfAborted();
+          if (optimized && optimized.size < blob.size) blob = optimized;
+        }
         const bytes = blob.size;
         const candidate = { blob, width: canvas.width, height: canvas.height, original, meetsRange: distance(bytes) === 0, dimensionReduced: round > 0 };
         // Retry quality at the same dimensions before moving to a smaller box.
